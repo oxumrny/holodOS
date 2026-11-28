@@ -1,6 +1,6 @@
 # holodOS iOS
 
-Нативное iOS-приложение. Backend — тот же Supabase, что у веб-приложения. UI — системный iOS (`TabView`, `NavigationStack`, `List`).
+Нативное iOS-приложение и второй таргет **Suddenly Hungry** (рецепты и рацион, см. [SUDDENLY_HUNGRY.md](../../SUDDENLY_HUNGRY.md)). Backend — тот же Supabase, что у веб-приложения. UI — системный iOS (`TabView`, `NavigationStack`, `List`).
 
 Сейчас в приложении: холодос, покупки, поиск, перенос между списками и пауза. Рецепты, магазины и настройки есть только на вебе. Веб не скрывает продукты с `is_paused`. Общие правила — в корневом [BEHAVIOR.md](../../BEHAVIOR.md).
 
@@ -47,6 +47,27 @@ URL и anon key подставляются в `HolodOS/Info.plist` при сбо
 - Перенос: системный swipe «Куплено» / «Закончилось»
 - Отложить: long press → «Отложить»; секция «Отложено» → swipe «Вернуть»
 - Поиск (`.searchable`), pull-to-refresh, категории, индикатор мастхэва
+
+## Suddenly Hungry
+
+Второй таргет в том же проекте, схема `SuddenlyHungry`, bundle id `com.xenbi.suddenlyhungry.app`. Секреты общие: тот же `Configs/Secrets.xcconfig`.
+
+Перед запуском в Supabase должны быть применены `supabase/migrate-recipe-ingredients-nullable.sql`, `migrate-save-recipe-rpc.sql` (этап 0) и `migrate-hungry-recipes.sql` (этап 1).
+
+Сейчас: список рецептов со статусами «Можно сейчас / Не хватает / Нужно поправить», фильтр по приёму пищи, поиск, карточка блюда с граммовками, редактор с группами «одно из» и созданием продукта, экран «Основы».
+
+Папка `SuddenlyHungry/` синхронизируется с Xcode сама: новые файлы в ней попадают в таргет без правки проекта. Из holodOS таргет берёт `Product.swift`, `SupabaseClient.swift`, `CategoryDetector.swift`.
+
+```
+SuddenlyHungry/
+  App/                 # точка входа
+  Data/                # Recipe, RecipeService (save_recipe RPC)
+  Domain/              # RecipeStatus — порт recipeStatus.ts, RecipeDraft
+  Features/
+    Recipes/           # список, строка, карточка блюда, store
+    Editor/            # редактор и пикер продуктов
+    Bases/             # разметка «основ»
+```
 
 ## Структура
 
