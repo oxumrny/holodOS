@@ -1,6 +1,8 @@
 # holodOS
 
-Личный веб-трекер продуктов в холодильнике: что есть дома и что нужно купить. Проект для себя и близких; репозиторий: [github.com/oxumrny/holodOS](https://github.com/oxumrny/holodOS).
+Личный трекер продуктов в холодильнике: что есть дома и что нужно купить. Веб и iOS смотрят в один Supabase. Проект для себя и близких; репозиторий: [github.com/oxumrny/holodOS](https://github.com/oxumrny/holodOS).
+
+Текущие правила поведения и сверка базы со скриптами — в **[BEHAVIOR.md](./BEHAVIOR.md)**. Если этот файл спорит со старым описанием, для фактического поведения верен `BEHAVIOR.md`.
 
 ---
 
@@ -8,10 +10,10 @@
 
 | Слой | Технология |
 |------|------------|
-| Фронтенд | Vite 6 + React 19 + TypeScript |
-| Бэкенд / БД | Supabase (PostgreSQL + REST API) |
-| Стили | обычный CSS (файлы рядом с компонентами) |
-| Деплой | Vercel (`vercel.json`, сборка в `dist/`) |
+| Веб | Vite 6 + React 19 + TypeScript, CSS рядом с компонентами |
+| iOS | SwiftUI, iOS 17, проект в `ios/HolodOS` |
+| Бэкенд / БД | Supabase (PostgreSQL + REST API), один проект на оба клиента |
+| Деплой веба | Vercel (`vercel.json`, сборка в `dist/`) |
 
 Раньше проект был **Expo + React Native**; переделан на веб.
 
@@ -129,7 +131,7 @@
 
 **Просмотр рецепта** (`RecipeDetail`): тип приёма пищи, ингредиенты с ✅ / ❌ / ⚠️; **недостающие (❌) — вверху списка**; кнопка «Редактировать».
 
-Удаление продукта в настройках **не удаляет** рецепт: ингредиент «ломается» (`ON DELETE SET NULL`), рецепт уходит в «Нужно поправить». Кнопки «добавить в покупки» нет — finished уже в списке покупок.
+Удаление продукта в настройках задумано так, чтобы рецепт остался, а потерянный ингредиент стал «сломанным» (`product_id = null`, секция «Нужно поправить»). В текущих таблицах `recipe_required_ingredients` и `recipe_ingredient_group_options` первичный ключ включает `product_id`, поэтому пустое значение туда не записывается. Экран сломанный слот показать умеет, но живая база на 28 ноября 2026 таких строк не содержала. Подробности — в [BEHAVIOR.md](./BEHAVIOR.md). Кнопки «добавить в покупки» нет — finished уже в списке покупок.
 
 ---
 
@@ -137,13 +139,15 @@
 
 | Данные | Где | Синхронизация между устройствами |
 |--------|-----|----------------------------------|
-| Продукты (имя, статус, категория, мастхэв, даты) | Supabase, `products` | да (один Supabase-проект) |
-| Рецепты и ингредиенты | Supabase, `recipes`, `recipe_ingredients` | да |
-| Справочник магазинов | Supabase, `stores` | да |
-| Blacklist «не покупаю в» | Supabase, `product_store_exclusions` | да |
-| Категории (кастом, порядок) | localStorage | нет |
-| Выбранный магазин в фильтре списка покупок | localStorage | нет |
-| Поисковая строка | state в `App.tsx` | нет (сессия браузера) |
+| Продукты (имя, статус, категория, мастхэв, пауза, даты) | Supabase, `products` | да (один Supabase-проект) |
+| Рецепты и ингредиенты | Supabase, `recipes`, `recipe_required_ingredients`, `recipe_ingredient_groups`, `recipe_ingredient_group_options` | да, читает только веб |
+| Справочник магазинов | Supabase, `stores` | да, экраны только на вебе |
+| Blacklist «не покупаю в» | Supabase, `product_store_exclusions` | да, экраны только на вебе |
+| Категории (свой порядок, алиасы) | localStorage браузера | нет |
+| Выбранный магазин в фильтре списка покупок | localStorage браузера | нет |
+| Поисковая строка веба | state в `App.tsx` | нет (сессия страницы) |
+| Пауза в интерфейсе | только iOS; колонка общая | флаг в базе общий, веб его не скрывает |
+| Прогресс покупок за день | `UserDefaults` iOS | нет |
 
 Без авторизации: RLS в Supabase открыт для read/insert/update/delete (личный проект). Real-time нет — изменения с другого устройства видны после перезагрузки / переключения вкладки / выхода из настроек.
 
@@ -197,7 +201,8 @@ supabase/
 vercel.json
 ROADMAP.md
 RECIPES_IMPLEMENTATION.md
-IOS_2.0.md                   — ТЗ нативного iOS 2.0 (ветка cursor/ios-2.0)
+BEHAVIOR.md                  — текущие правила поведения и сверка базы
+IOS_2.0.md                   — ТЗ нативного iOS; фактический статус см. в начале файла
 ```
 
 ### Архитектурные особенности
@@ -223,6 +228,7 @@ IOS_2.0.md                   — ТЗ нативного iOS 2.0 (ветка cur
 | `status` | text | `active` или `finished` |
 | `category` | text | по умолчанию `прочее` |
 | `is_favorite` | boolean | мастхэв, по умолчанию `false` |
+| `is_paused` | boolean | отложен, по умолчанию `false`; в списках его учитывает только iOS |
 | `created_at` | timestamptz | когда добавили |
 | `finished_at` | timestamptz | когда перенесли в список покупок |
 
@@ -256,27 +262,22 @@ IOS_2.0.md                   — ТЗ нативного iOS 2.0 (ветка cur
 | `sort_order` | integer | порядок |
 | `created_at` | timestamptz | когда добавили |
 
-### `recipe_ingredients`
+### Ингредиенты рецепта
 
-| Колонка | Тип | Описание |
-|---------|-----|----------|
-| `id` | uuid | первичный ключ |
-| `recipe_id` | uuid | FK → `recipes` (cascade delete) |
-| `product_id` | uuid, nullable | FK → `products` (**ON DELETE SET NULL**) |
+Обязательные продукты — `recipe_required_ingredients` (`recipe_id`, `product_id`). Группа «одно из» — `recipe_ingredient_groups` плюс варианты в `recipe_ingredient_group_options` (`group_id`, `product_id`).
 
-Уникальность пары `(recipe_id, product_id)` — только для ненулевых `product_id`. Один продукт — один раз в рецепте.
+В `schema.sql` эти пары объявлены первичным ключом и одновременно `ON DELETE SET NULL`. Колонка первичного ключа не может быть NULL, поэтому «сломанный» ингредиент в таком виде не сохраняется. Старая таблица `recipe_ingredients` в живой базе на 28 ноября 2026 отсутствует, веб её не читает.
 
 ### Миграция
 
 | Ситуация | Файл |
 |----------|------|
 | Новая БД | `supabase/schema.sql` целиком |
-| `products` уже есть, без магазинов | `supabase/migrate-stores.sql` |
-| нужны рецепты | `supabase/migrate-recipes.sql` |
-| ошибка `product_id violates not-null` при удалении продукта | `supabase/migrate-recipes-fix-null-product-id.sql` |
-| рецепты без `meal_type` | `supabase/migrate-recipes-meal-type.sql` |
+| Форма уже работающей базы на 28 ноября 2026 | тот же набор таблиц, что в `schema.sql`; заново скрипты не запускать |
+| Исторические шаги, которые к этой форме приводят | `migrate-stores.sql`, `migrate-recipes.sql`, `migrate-recipes-meal-type.sql`, `migrate-recipe-groups.sql`, `migrate-recipe-groups-drop-legacy.sql`, `migrate-product-paused.sql` |
+| Старый ремонт только для `recipe_ingredients` | `migrate-recipes-fix-null-product-id.sql` — на текущей базе не запускать, таблицы уже нет |
 
-Не запускайте весь `schema.sql` повторно на существующей БД — policies для `products` уже созданы и вызовут ошибку.
+Не запускайте весь `schema.sql` повторно на существующей БД — policies для `products` уже созданы и вызовут ошибку. Какой файл когда применялся, по API не видно; видно итоговое состояние. Оно записано в [BEHAVIOR.md](./BEHAVIOR.md).
 
 ---
 
@@ -339,7 +340,7 @@ npm run preview
 | Продукт в базе есть, в списке нет | нужная вкладка; фильтр **«Все магазины»**; `status` в БД |
 | Продукт в «другом месте», а не в основном списке | выбран магазин + exclusion для него в настройках продукта |
 | «Не удалось удалить продукт» | delete-политика в `schema.sql` |
-| `product_id violates not-null` при удалении продукта из рецепта | выполнить `migrate-recipes-fix-null-product-id.sql` |
+| Ошибка при удалении продукта, который есть в рецепте | текущий первичный ключ ингредиентов не хранит `product_id = null`; см. [BEHAVIOR.md](./BEHAVIOR.md). `migrate-recipes-fix-null-product-id.sql` чинит уже отсутствующую таблицу |
 | Рецепт не обновился после удаления продукта | «Назад» из настроек или переключить вкладку 🍳 |
 | Мастхэв / exclusions не обновились | «Назад» в настройках — списки перезагрузятся |
 | На другом устройстве нет магазинов | тот же Supabase-проект в `.env` / Vercel env |
@@ -350,11 +351,11 @@ npm run preview
 
 Краткая эволюция: Expo → веб (Vite); категории и CRUD → UX (поиск, компактные карточки, липкие категории, мастхэв) → **магазины, blacklist, фильтр списка покупок** → **рецепты** (ready / missing / broken, завтрак/обед по времени суток, CRUD).
 
-Подробное ТЗ по рецептам — **[RECIPES_IMPLEMENTATION.md](./RECIPES_IMPLEMENTATION.md)**.
+Подробное ТЗ по рецептам — **[RECIPES_IMPLEMENTATION.md](./RECIPES_IMPLEMENTATION.md)**. Рецепты на вебе уже есть; группы «одно из» тоже. iOS их не показывает.
 
-Нативное iOS 2.0 (SwiftUI, отдельная ветка `cursor/ios-2.0`) — **[IOS_2.0.md](./IOS_2.0.md)**.
+iOS в этом репозитории (`ios/HolodOS`): холодос, покупки, поиск, перенос и пауза. Исходное ТЗ — **[IOS_2.0.md](./IOS_2.0.md)**.
 
-Будущие фичи — в **[ROADMAP.md](./ROADMAP.md)** (карточка продукта из списка, preferred store, маршрут на день, bulk-exclusions и др.).
+Будущие фичи — в **[ROADMAP.md](./ROADMAP.md)**. В начале roadmap отмечено, что уже сделано.
 
 ---
 

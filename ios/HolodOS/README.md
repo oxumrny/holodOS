@@ -1,6 +1,8 @@
 # holodOS iOS
 
-Нативное iOS-приложение (Iteration 1). Backend — тот же Supabase, что у веб-приложения. UI — системный iOS (`TabView`, `NavigationStack`, `List`).
+Нативное iOS-приложение. Backend — тот же Supabase, что у веб-приложения. UI — системный iOS (`TabView`, `NavigationStack`, `List`).
+
+Сейчас в приложении: холодос, покупки, поиск, перенос между списками и пауза. Рецепты, магазины и настройки есть только на вебе. Веб не скрывает продукты с `is_paused`. Общие правила — в корневом [BEHAVIOR.md](../../BEHAVIOR.md).
 
 Кастомный визуальный прототип заморожен в ветке `cursor/ios-design-prototype` (тег `ios-design-prototype-v1`).
 

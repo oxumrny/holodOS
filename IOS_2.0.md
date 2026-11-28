@@ -3,6 +3,8 @@
 Нативное iOS-приложение holodOS как **версия продукта 2.0**.  
 Веб-приложение в этом репозитории остаётся источником **доменных правил и схемы Supabase**, не источником UI.
 
+**Состояние на 28 ноября 2026.** Iteration 1 и пауза уже есть в `ios/HolodOS`. Фактические правила обоих клиентов — в [BEHAVIOR.md](./BEHAVIOR.md). Таблица ниже говорит, что сделано. Текст итераций под ней — исходное ТЗ; где код ушёл в сторону, это отмечено в статусе.
+
 ---
 
 ## Ветвление (обязательно)
@@ -70,16 +72,16 @@ ios/
 
 ## Roadmap итераций
 
-| Итерация | Scope | Статус |
-|----------|--------|--------|
-| **1** | Холодос + список покупок + поиск/add/перенос | done / in progress |
-| **2** | **«Отложить» продукт** (`is_paused`) | [PAUSED_PRODUCTS_IMPLEMENTATION.md](./PAUSED_PRODUCTS_IMPLEMENTATION.md) |
+| Итерация | Scope | Статус на ноябрь 2026 |
+|----------|--------|------------------------|
+| **1** | Холодос + список покупок + поиск/add/перенос | сделано в `ios/HolodOS` |
+| **2** | **«Отложить» продукт** (`is_paused`) | сделано на iOS. Секция «Отложено» на обеих вкладках. Веб флаг не фильтрует. ТЗ: [PAUSED_PRODUCTS_IMPLEMENTATION.md](./PAUSED_PRODUCTS_IMPLEMENTATION.md) |
 | 3+ | UX-правки владельца (отдельные небольшие PR) | по запросу |
-| позже | магазины / blacklist / фильтр покупок | |
-| позже | настройки продукта / категории | |
-| позже | рецепты | |
+| позже | магазины / blacklist / фильтр покупок | на iOS нет; на вебе есть |
+| позже | настройки продукта / категории | на iOS нет; на вебе есть. Порядок категорий веба — localStorage |
+| позже | рецепты | на iOS нет; на вебе есть, включая группы «одно из» |
 | позже | кастомный дизайн по референсам | исходник: `cursor/ios-design-prototype` / тег `ios-design-prototype-v1` |
-| опционально | Auth + RLS для App Store | |
+| опционально | Auth + RLS для App Store | нет ни на одной платформе |
 
 ---
 
@@ -145,7 +147,8 @@ ios/
 | `name` | text | хранить **lowercase** |
 | `status` | `active` \| `finished` | |
 | `category` | text | default `прочее` |
-| `is_favorite` | bool | default `false` |
+| `is_favorite` | bool | default `false`; iOS только показывает |
+| `is_paused` | bool | default `false`; iOS скрывает такие строки из основных списков |
 | `created_at` | timestamptz | |
 | `finished_at` | timestamptz? | при уходе в `finished`; `null` при restore |
 
@@ -157,8 +160,8 @@ ios/
 | Fetch покупки | `status = finished`, order `finished_at desc` |
 | Insert | trim → lowercase; `category = detectCategory(name)`; при `finished` — `finished_at = now()` |
 | Дубликат | `ilike` по имени, любой status → ошибка «уже в холодосе / в списке покупок» |
-| → покупки | `status = finished`, `finished_at = now()` |
-| → холодос | `status = active`, `finished_at = null` |
+| → покупки | `status = finished`, `finished_at = now()`. Текущий iOS дополнительно пишет `is_paused = false` |
+| → холодос | `status = active`, `finished_at = null`. Текущий iOS дополнительно пишет `is_paused = false` |
 
 Кастомный `categoryConfig` / UserDefaults для категорий в Iteration 1 **не обязателен** — дефолтный порядок + detect.
 
