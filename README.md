@@ -199,7 +199,8 @@ supabase/
   migrate-recipes-meal-type.sql  — колонка meal_type
   migrate-recipe-ingredients-nullable.sql — id-ключи ингредиентов, product_id может быть NULL
   migrate-save-recipe-rpc.sql    — функция save_recipe: рецепт одной транзакцией
-  check-recipe-product-delete.sql — проверка этапа 0 без изменения данных
+  check-recipe-product-delete.sql — проверка этапов 0–1 без изменения данных
+  migrate-hungry-recipes.sql     — этап 1: meal_types, energy, is_safe, amount_note, is_base, новая save_recipe
 .env.example
 vercel.json
 ROADMAP.md
