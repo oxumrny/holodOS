@@ -131,7 +131,7 @@
 
 **Просмотр рецепта** (`RecipeDetail`): тип приёма пищи, ингредиенты с ✅ / ❌ / ⚠️; **недостающие (❌) — вверху списка**; кнопка «Редактировать».
 
-Удаление продукта в настройках задумано так, чтобы рецепт остался, а потерянный ингредиент стал «сломанным» (`product_id = null`, секция «Нужно поправить»). В текущих таблицах `recipe_required_ingredients` и `recipe_ingredient_group_options` первичный ключ включает `product_id`, поэтому пустое значение туда не записывается. Экран сломанный слот показать умеет, но живая база на 28 ноября 2026 таких строк не содержала. Подробности — в [BEHAVIOR.md](./BEHAVIOR.md). Кнопки «добавить в покупки» нет — finished уже в списке покупок.
+Удаление продукта в настройках задумано так, чтобы рецепт остался, а потерянный ингредиент стал «сломанным» (`product_id = null`, секция «Нужно поправить»). С 28 ноября 2026 (этап 0 Suddenly Hungry) база это поддерживает: у ингредиентов свой `id`-ключ, `product_id` может быть NULL. Подробности — в [BEHAVIOR.md](./BEHAVIOR.md). Кнопки «добавить в покупки» нет — finished уже в списке покупок.
 
 ---
 
@@ -197,6 +197,9 @@ supabase/
   migrate-recipes.sql            — рецепты (существующая БД)
   migrate-recipes-fix-null-product-id.sql — fix nullable product_id
   migrate-recipes-meal-type.sql  — колонка meal_type
+  migrate-recipe-ingredients-nullable.sql — id-ключи ингредиентов, product_id может быть NULL
+  migrate-save-recipe-rpc.sql    — функция save_recipe: рецепт одной транзакцией
+  check-recipe-product-delete.sql — проверка этапа 0 без изменения данных
 .env.example
 vercel.json
 ROADMAP.md
@@ -266,7 +269,7 @@ IOS_2.0.md                   — ТЗ нативного iOS; фактическ
 
 Обязательные продукты — `recipe_required_ingredients` (`recipe_id`, `product_id`). Группа «одно из» — `recipe_ingredient_groups` плюс варианты в `recipe_ingredient_group_options` (`group_id`, `product_id`).
 
-В `schema.sql` эти пары объявлены первичным ключом и одновременно `ON DELETE SET NULL`. Колонка первичного ключа не может быть NULL, поэтому «сломанный» ингредиент в таком виде не сохраняется. Старая таблица `recipe_ingredients` в живой базе на 28 ноября 2026 отсутствует, веб её не читает.
+У каждой строки свой `id` (первичный ключ), `product_id` nullable с `ON DELETE SET NULL`; пара уникальна только для живых продуктов. Так база хранит «сломанный» ингредиент после удаления продукта. Старая таблица `recipe_ingredients` в живой базе на 28 ноября 2026 отсутствует, веб её не читает.
 
 ### Миграция
 
@@ -276,6 +279,7 @@ IOS_2.0.md                   — ТЗ нативного iOS; фактическ
 | Форма уже работающей базы на 28 ноября 2026 | тот же набор таблиц, что в `schema.sql`; заново скрипты не запускать |
 | Исторические шаги, которые к этой форме приводят | `migrate-stores.sql`, `migrate-recipes.sql`, `migrate-recipes-meal-type.sql`, `migrate-recipe-groups.sql`, `migrate-recipe-groups-drop-legacy.sql`, `migrate-product-paused.sql` |
 | Старый ремонт только для `recipe_ingredients` | `migrate-recipes-fix-null-product-id.sql` — на текущей базе не запускать, таблицы уже нет |
+| Этап 0 Suddenly Hungry (ноябрь 2026) | `migrate-recipe-ingredients-nullable.sql`, затем `migrate-save-recipe-rpc.sql`; проверка — `check-recipe-product-delete.sql` |
 
 Не запускайте весь `schema.sql` повторно на существующей БД — policies для `products` уже созданы и вызовут ошибку. Какой файл когда применялся, по API не видно; видно итоговое состояние. Оно записано в [BEHAVIOR.md](./BEHAVIOR.md).
 
@@ -340,7 +344,7 @@ npm run preview
 | Продукт в базе есть, в списке нет | нужная вкладка; фильтр **«Все магазины»**; `status` в БД |
 | Продукт в «другом месте», а не в основном списке | выбран магазин + exclusion для него в настройках продукта |
 | «Не удалось удалить продукт» | delete-политика в `schema.sql` |
-| Ошибка при удалении продукта, который есть в рецепте | текущий первичный ключ ингредиентов не хранит `product_id = null`; см. [BEHAVIOR.md](./BEHAVIOR.md). `migrate-recipes-fix-null-product-id.sql` чинит уже отсутствующую таблицу |
+| Ошибка при удалении продукта, который есть в рецепте | не применён `migrate-recipe-ingredients-nullable.sql`; проверка — `check-recipe-product-delete.sql` |
 | Рецепт не обновился после удаления продукта | «Назад» из настроек или переключить вкладку 🍳 |
 | Мастхэв / exclusions не обновились | «Назад» в настройках — списки перезагрузятся |
 | На другом устройстве нет магазинов | тот же Supabase-проект в `.env` / Vercel env |
