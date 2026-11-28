@@ -121,10 +121,14 @@ create policy "Anyone can delete recipes"
   using (true);
 
 create table if not exists recipe_required_ingredients (
+  id uuid primary key default gen_random_uuid(),
   recipe_id uuid not null references recipes(id) on delete cascade,
-  product_id uuid references products(id) on delete set null,
-  primary key (recipe_id, product_id)
+  product_id uuid references products(id) on delete set null
 );
+
+create unique index if not exists recipe_required_ingredients_recipe_product_unique
+  on recipe_required_ingredients (recipe_id, product_id)
+  where product_id is not null;
 
 create index if not exists recipe_required_ingredients_recipe_idx
   on recipe_required_ingredients (recipe_id);
@@ -179,10 +183,17 @@ create policy "Anyone can delete recipe_ingredient_groups"
   using (true);
 
 create table if not exists recipe_ingredient_group_options (
+  id uuid primary key default gen_random_uuid(),
   group_id uuid not null references recipe_ingredient_groups(id) on delete cascade,
-  product_id uuid references products(id) on delete set null,
-  primary key (group_id, product_id)
+  product_id uuid references products(id) on delete set null
 );
+
+create unique index if not exists recipe_ingredient_group_options_group_product_unique
+  on recipe_ingredient_group_options (group_id, product_id)
+  where product_id is not null;
+
+create index if not exists recipe_ingredient_group_options_group_idx
+  on recipe_ingredient_group_options (group_id);
 
 create index if not exists recipe_ingredient_group_options_product_idx
   on recipe_ingredient_group_options (product_id);
@@ -204,3 +215,5 @@ create policy "Anyone can update recipe_ingredient_group_options"
 create policy "Anyone can delete recipe_ingredient_group_options"
   on recipe_ingredient_group_options for delete
   using (true);
+
+-- Сохранение рецепта одной транзакцией: supabase/migrate-save-recipe-rpc.sql (выполнить после этого файла).
