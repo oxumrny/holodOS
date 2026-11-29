@@ -87,6 +87,11 @@ struct GroupChoice: Equatable, Sendable, Decodable {
     let groupId: UUID
     let productId: UUID?
 
+    init(groupId: UUID, productId: UUID?) {
+        self.groupId = groupId
+        self.productId = productId
+    }
+
     enum CodingKeys: String, CodingKey {
         case groupId = "group_id"
         case productId = "product_id"
@@ -114,6 +119,24 @@ struct MealPlanEntry: Identifiable, Equatable, Sendable, Decodable {
         case choices = "meal_plan_group_choices"
     }
 
+    init(
+        id: UUID = UUID(),
+        plannedDate: DayKey,
+        slot: PlanSlot,
+        recipeId: UUID?,
+        portions: Int = 2,
+        leftoverOf: UUID? = nil,
+        choices: [GroupChoice] = []
+    ) {
+        self.id = id
+        self.plannedDate = plannedDate
+        self.slot = slot
+        self.recipeId = recipeId
+        self.portions = portions
+        self.leftoverOf = leftoverOf
+        self.choices = choices
+    }
+
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)
@@ -130,6 +153,58 @@ struct MealPlanEntry: Identifiable, Equatable, Sendable, Decodable {
     }
 }
 
+/// Вечер дня: от него зависит, какой ужин подберётся.
+enum Evening: String, Codable, CaseIterable, Identifiable, Sendable {
+    case busy
+    case normal
+    case free
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .busy: "Занят"
+        case .normal: "Обычный"
+        case .free: "Свободен"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .busy: "moon.zzz"
+        case .normal: "moon"
+        case .free: "moon.stars"
+        }
+    }
+
+    /// Какие рецепты подходят на ужин в такой вечер.
+    var allowedDinnerEnergy: Set<Energy> {
+        switch self {
+        case .busy: [.autopilot]
+        case .normal: [.autopilot, .normal]
+        case .free: [.autopilot, .normal, .resource]
+        }
+    }
+}
+
 struct PlanDay: Equatable, Sendable, Decodable {
     let day: DayKey
+    let evening: Evening
+
+    enum CodingKeys: String, CodingKey {
+        case day
+        case evening
+    }
+
+    init(day: DayKey, evening: Evening) {
+        self.day = day
+        self.evening = evening
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        day = try container.decode(DayKey.self, forKey: .day)
+        let raw = try container.decodeIfPresent(String.self, forKey: .evening)
+        evening = Evening(rawValue: raw ?? "") ?? .normal
+    }
 }

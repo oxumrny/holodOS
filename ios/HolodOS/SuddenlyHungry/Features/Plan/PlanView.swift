@@ -14,19 +14,38 @@ struct PlanView: View {
     @State private var chooserTarget: PlanTarget?
     @State private var errorMessage: String?
     @State private var isAddingDay = false
+    @State private var isSuggesting = false
+    @State private var notice: String?
 
     var body: some View {
         List {
+            if store.hasEmptySlots {
+                Section {
+                    Button {
+                        suggest()
+                    } label: {
+                        HStack {
+                            Label("Предложить блюда", systemImage: "wand.and.stars")
+                            Spacer()
+                            if isSuggesting { ProgressView() }
+                        }
+                    }
+                    .disabled(isSuggesting)
+                } footer: {
+                    Text("Пустые места заполнятся по силам и вечеру. То, что уже стоит, не изменится.")
+                }
+            }
+
             ForEach(Array(store.days.enumerated()), id: \.element) { index, day in
                 Section {
                     ForEach(PlanSlot.allCases) { slot in
                         slotRow(day: day, slot: slot)
                     }
                 } header: {
-                    Text(day.title)
+                    dayHeader(day)
                 } footer: {
                     if index == 0 {
-                        Text("Смахните блюдо вправо, чтобы перенести на день. Долгое нажатие — другие действия.")
+                        Text("Смахните блюдо вправо: перенести или другой вариант. Долгое нажатие — все действия.")
                     }
                 }
             }
@@ -53,6 +72,14 @@ struct PlanView: View {
             RecipeChooserView(store: store, target: target)
         }
         .alert(
+            "Готово",
+            isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })
+        ) {
+            Button("Хорошо", role: .cancel) {}
+        } message: {
+            Text(notice ?? "")
+        }
+        .alert(
             "Не получилось",
             isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
         ) {
@@ -75,7 +102,8 @@ struct PlanView: View {
                     slot: slot,
                     recipe: store.recipe(for: entry),
                     entry: entry,
-                    missing: store.missingProducts(for: entry)
+                    missing: store.missingProducts(for: entry),
+                    repeatedBase: store.repeatedBase(for: entry)
                 )
             }
             .swipeActions(edge: .leading) {
@@ -85,6 +113,14 @@ struct PlanView: View {
                     Label("Перенести", systemImage: "arrow.turn.down.right")
                 }
                 .tint(.indigo)
+                if !entry.isLeftover {
+                    Button {
+                        alternative(for: entry)
+                    } label: {
+                        Label("Другой", systemImage: "shuffle")
+                    }
+                    .tint(.teal)
+                }
             }
             .swipeActions(edge: .trailing) {
                 Button(role: .destructive) {
@@ -96,9 +132,14 @@ struct PlanView: View {
             .contextMenu {
                 if !entry.isLeftover {
                     Button {
+                        alternative(for: entry)
+                    } label: {
+                        Label("Другой вариант", systemImage: "shuffle")
+                    }
+                    Button {
                         chooserTarget = PlanTarget(day: day, slot: slot)
                     } label: {
-                        Label("Заменить", systemImage: "arrow.triangle.2.circlepath")
+                        Label("Выбрать из списка", systemImage: "list.bullet")
                     }
                 }
                 Button {
@@ -139,6 +180,48 @@ struct PlanView: View {
         }
     }
 
+    private func dayHeader(_ day: DayKey) -> some View {
+        let evening = store.evening(on: day)
+        return HStack {
+            Text(day.title)
+            Spacer()
+            Menu {
+                Picker("Вечер", selection: Binding(
+                    get: { evening },
+                    set: { newValue in run { try await store.setEvening(newValue, on: day) } }
+                )) {
+                    ForEach(Evening.allCases) { option in
+                        Label(option.title, systemImage: option.symbolName).tag(option)
+                    }
+                }
+            } label: {
+                Label("Вечер: \(evening.title.lowercased())", systemImage: evening.symbolName)
+                    .font(.footnote)
+            }
+            .textCase(nil)
+        }
+    }
+
+    private func suggest() {
+        isSuggesting = true
+        run {
+            defer { isSuggesting = false }
+            let count = try await store.suggestEmpty()
+            if count == 0 {
+                notice = "Подходящих рецептов не нашлось. Проверьте, какие приёмы пищи отмечены в рецептах."
+            }
+        }
+    }
+
+    private func alternative(for entry: MealPlanEntry) {
+        run {
+            let replaced = try await store.replaceWithAlternative(entry)
+            if !replaced {
+                notice = "Других подходящих рецептов для этого места нет."
+            }
+        }
+    }
+
     private func addDay() {
         isAddingDay = true
         run {
@@ -163,6 +246,7 @@ struct PlanSlotRow: View {
     let recipe: Recipe?
     let entry: MealPlanEntry
     let missing: [Product]
+    var repeatedBase: Product? = nil
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -193,6 +277,9 @@ struct PlanSlotRow: View {
             return "Остатки вчерашнего ужина"
         }
         var parts: [String] = []
+        if let repeatedBase {
+            parts.append("Второй раз за день \(repeatedBase.name) — можно взять другой вариант")
+        }
         if entry.portions == 4 {
             parts.append("На 4 порции")
         }

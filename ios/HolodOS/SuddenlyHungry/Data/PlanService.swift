@@ -28,7 +28,7 @@ struct PlanService: Sendable {
         do {
             return try await client
                 .from("plan_days")
-                .select("day")
+                .select("day, evening")
                 .gte("day", value: day.value)
                 .execute()
                 .value
@@ -91,6 +91,38 @@ struct PlanService: Sendable {
                     ChoicePayload(entryId: entryId, groupId: groupId, productId: productId),
                     onConflict: "entry_id,group_id"
                 )
+                .execute()
+        } catch {
+            throw RecipeServiceError.wrap(error)
+        }
+    }
+
+    /// Подобранные блюда одной транзакцией, только в пустые слоты. Возвращает, сколько встало.
+    @discardableResult
+    func planMeals(_ suggestions: [PlanSuggester.Suggestion]) async throws -> Int {
+        let items = suggestions.map { suggestion in
+            PlanMealsItem(
+                date: suggestion.day.value,
+                slot: suggestion.slot.rawValue,
+                recipeId: suggestion.recipeId,
+                choices: suggestion.choices.map { PlanMealParams.Choice(groupId: $0.key, productId: $0.value) }
+            )
+        }
+        do {
+            return try await client
+                .rpc("plan_meals", params: PlanMealsParams(items: items))
+                .execute()
+                .value
+        } catch {
+            throw RecipeServiceError.wrap(error)
+        }
+    }
+
+    func setEvening(_ evening: Evening, on day: DayKey) async throws {
+        do {
+            try await client
+                .from("plan_days")
+                .upsert(EveningPayload(day: day.value, evening: evening.rawValue), onConflict: "day")
                 .execute()
         } catch {
             throw RecipeServiceError.wrap(error)
@@ -203,4 +235,31 @@ private struct ChoicePayload: Encodable {
 
 private struct DayPayload: Encodable {
     let day: String
+}
+
+private struct EveningPayload: Encodable {
+    let day: String
+    let evening: String
+}
+
+private struct PlanMealsItem: Encodable {
+    let date: String
+    let slot: String
+    let recipeId: UUID
+    let choices: [PlanMealParams.Choice]
+
+    enum CodingKeys: String, CodingKey {
+        case date
+        case slot
+        case recipeId = "recipe_id"
+        case choices
+    }
+}
+
+private struct PlanMealsParams: Encodable {
+    let items: [PlanMealsItem]
+
+    enum CodingKeys: String, CodingKey {
+        case items = "p_items"
+    }
 }

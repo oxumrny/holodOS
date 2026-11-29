@@ -9,6 +9,9 @@ final class PlanStore {
 
     private(set) var entries: [MealPlanEntry] = []
     private(set) var extraDays: Set<DayKey> = []
+    private(set) var evenings: [DayKey: Evening] = [:]
+    /// Что уже показывал «Другой вариант» для каждого блюда — чтобы не ходить по кругу сразу.
+    private var shownAlternatives: [UUID: Set<UUID>] = [:]
     private(set) var isLoading = false
     private(set) var errorMessage: String?
     private var listenTask: Task<Void, Never>?
@@ -47,6 +50,33 @@ final class PlanStore {
         entry.recipeId.flatMap { recipes.recipe(id: $0) }
     }
 
+    func evening(on day: DayKey) -> Evening {
+        evenings[day] ?? .normal
+    }
+
+    var hasEmptySlots: Bool {
+        days.contains { day in PlanSlot.allCases.contains { entry(on: day, slot: $0) == nil } }
+    }
+
+    /// Основа, которая в этот день уже была раньше, — для подсказки «дважды рис».
+    func repeatedBase(for entry: MealPlanEntry) -> Product? {
+        PlanSuggester.baseConflicts(
+            on: entry.plannedDate,
+            entries: entries,
+            recipes: recipes.recipes,
+            context: recipes.context
+        )[entry.id]
+    }
+
+    private var suggesterInput: PlanSuggester.Input {
+        PlanSuggester.Input(
+            recipes: recipes.recipes,
+            context: recipes.context,
+            entries: entries,
+            evenings: evenings
+        )
+    }
+
     func missingProducts(for entry: MealPlanEntry) -> [Product] {
         guard !entry.isLeftover, let recipe = recipe(for: entry) else { return [] }
         return PlanChoices.missingProducts(for: recipe, entry: entry, in: recipes.context)
@@ -72,6 +102,7 @@ final class PlanStore {
             let (loadedEntries, loadedDays) = try await (entriesRequest, daysRequest)
             entries = loadedEntries
             extraDays = Set(loadedDays.map(\.day))
+            evenings = Dictionary(loadedDays.map { ($0.day, $0.evening) }, uniquingKeysWith: { first, _ in first })
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
@@ -119,6 +150,44 @@ final class PlanStore {
 
     func choose(_ product: Product, in group: IngredientGroup, for entry: MealPlanEntry) async throws {
         try await service.setChoice(entryId: entry.id, groupId: group.id, productId: product.id)
+        await refresh()
+    }
+
+    /// «Предложи»: заполняет пустые слоты видимых дней. Уже стоящее не трогает.
+    /// Возвращает, сколько блюд встало.
+    @discardableResult
+    func suggestEmpty() async throws -> Int {
+        let suggestions = PlanSuggester.fillEmpty(days: days, input: suggesterInput)
+        guard !suggestions.isEmpty else { return 0 }
+        let count = try await service.planMeals(suggestions)
+        await refresh()
+        return count
+    }
+
+    /// «Другой вариант»: следующее подходящее блюдо в тот же слот.
+    /// Возвращает false, если подходящих рецептов больше нет.
+    @discardableResult
+    func replaceWithAlternative(_ entry: MealPlanEntry) async throws -> Bool {
+        var shown = shownAlternatives[entry.id] ?? []
+        if let current = entry.recipeId { shown.insert(current) }
+        guard let next = PlanSuggester.alternative(for: entry, shown: shown, input: suggesterInput) else {
+            return false
+        }
+        shown.insert(next.id)
+        let choices = PlanChoices.defaults(for: next, in: recipes.context)
+        try await service.planMeal(day: entry.plannedDate, slot: entry.slot, recipeId: next.id, choices: choices)
+        await refresh()
+        // У нового блюда новый id: переносим историю показанного на него.
+        if let replaced = self.entry(on: entry.plannedDate, slot: entry.slot) {
+            shownAlternatives[replaced.id] = shown
+        }
+        shownAlternatives[entry.id] = nil
+        return true
+    }
+
+    func setEvening(_ evening: Evening, on day: DayKey) async throws {
+        evenings[day] = evening
+        try await service.setEvening(evening, on: day)
         await refresh()
     }
 

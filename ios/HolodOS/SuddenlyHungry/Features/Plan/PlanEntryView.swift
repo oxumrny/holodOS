@@ -26,6 +26,10 @@ struct PlanEntryView: View {
         return List {
             Section {
                 LabeledContent("Когда", value: "\(entry.plannedDate.title), \(entry.slot.title.lowercased())")
+                if let base = store.repeatedBase(for: entry) {
+                    Label("Второй раз за день \(base.name)", systemImage: "square.stack.3d.up")
+                        .foregroundStyle(.secondary)
+                }
                 if entry.isLeftover {
                     Label("Остатки вчерашнего ужина — готовить не нужно", systemImage: "takeoutbag.and.cup.and.straw")
                 } else if !missing.isEmpty {
@@ -76,9 +80,18 @@ struct PlanEntryView: View {
             Section {
                 if !entry.isLeftover {
                     Button {
+                        run {
+                            if try await !store.replaceWithAlternative(entry) {
+                                errorMessage = "Других подходящих рецептов для этого места нет."
+                            }
+                        }
+                    } label: {
+                        Label("Другой вариант", systemImage: "shuffle")
+                    }
+                    Button {
                         chooserTarget = PlanTarget(day: entry.plannedDate, slot: entry.slot)
                     } label: {
-                        Label("Заменить блюдо", systemImage: "arrow.triangle.2.circlepath")
+                        Label("Выбрать из списка", systemImage: "list.bullet")
                     }
                 }
                 Button {
