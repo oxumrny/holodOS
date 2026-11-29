@@ -12,6 +12,11 @@ final class PlanStore {
     private(set) var evenings: [DayKey: Evening] = [:]
     /// Что уже показывал «Другой вариант» для каждого блюда — чтобы не ходить по кругу сразу.
     private var shownAlternatives: [UUID: Set<UUID>] = [:]
+    /// Вчерашние обед и ужин для утренней карточки. Пусто — карточки нет.
+    private(set) var morningEntries: [MealPlanEntry] = []
+    /// День, в который этот телефон забрал утреннюю карточку.
+    private static let morningCardDayKey = "morningCardDay"
+    private var morningTask: Task<Void, Never>?
     private(set) var isLoading = false
     private(set) var errorMessage: String?
     private var listenTask: Task<Void, Never>?
@@ -189,6 +194,63 @@ final class PlanStore {
         evenings[day] = evening
         try await service.setEvening(evening, on: day)
         await refresh()
+    }
+
+    // MARK: - Утро
+
+    /// Утренняя карточка: «Вчерашний ужин получился?».
+    /// Показывается только тому, кто первым открыл приложение в этот день.
+    /// То, про что не спрашиваем (позавчерашнее, вчерашний завтрак), считаем приготовленным.
+    func prepareMorning() async {
+        // Запуск и «приложение стало активным» срабатывают почти одновременно.
+        // Второй вызов ждёт первый, иначе он увидел бы «карточку уже забрали» и спрятал её.
+        if let running = morningTask {
+            await running.value
+            return
+        }
+        let task = Task { await self.loadMorning() }
+        morningTask = task
+        await task.value
+        morningTask = nil
+    }
+
+    private func loadMorning() async {
+        let today = DayKey.today
+        let yesterday = today.adding(days: -1)
+        do {
+            try await service.settlePastMeals(today: today)
+            let unanswered = try await service.fetchUnansweredMeals(on: yesterday)
+            guard !unanswered.isEmpty else {
+                morningEntries = []
+                return
+            }
+            let defaults = UserDefaults.standard
+            var isMine = defaults.string(forKey: Self.morningCardDayKey) == today.value
+            if !isMine {
+                isMine = try await service.claimMorningCard(today: today)
+                if isMine { defaults.set(today.value, forKey: Self.morningCardDayKey) }
+            }
+            morningEntries = isMine
+                ? unanswered.sorted { $0.slot == .lunch && $1.slot == .dinner }
+                : []
+        } catch {
+            morningEntries = []
+        }
+    }
+
+    /// Ответ на карточке: «Получился» или «Перенести» (встанет на сегодня, очередь сдвинется).
+    func answerMorning(_ entry: MealPlanEntry, cooked: Bool) async throws {
+        if cooked {
+            try await service.markCooked(entryId: entry.id)
+        } else {
+            try await service.postpone(entryId: entry.id, today: .today)
+        }
+        morningEntries.removeAll { $0.id == entry.id }
+        await refresh()
+    }
+
+    var todayEntries: [MealPlanEntry] {
+        entries.filter { $0.plannedDate == .today }
     }
 
     func addDay() async throws {

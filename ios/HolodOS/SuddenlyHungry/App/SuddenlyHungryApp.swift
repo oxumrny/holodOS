@@ -1,6 +1,7 @@
 import SwiftUI
 
 enum AppTab: String {
+    case today
     case plan
     case recipes
 }
@@ -9,7 +10,8 @@ enum AppTab: String {
 struct SuddenlyHungryApp: App {
     @State private var recipes: RecipesStore
     @State private var plan: PlanStore
-    @AppStorage("selectedTab") private var selectedTab: AppTab = .plan
+    /// Всегда открываемся на «Сегодня» — экран устроен одинаково каждый день.
+    @State private var selectedTab: AppTab = .today
 
     init() {
         let recipes = RecipesStore()
@@ -20,6 +22,12 @@ struct SuddenlyHungryApp: App {
     var body: some Scene {
         WindowGroup {
             TabView(selection: $selectedTab) {
+                NavigationStack {
+                    TodayView(store: plan)
+                }
+                .tabItem { Label("Сегодня", systemImage: "sun.max") }
+                .tag(AppTab.today)
+
                 NavigationStack {
                     PlanView(store: plan)
                 }
@@ -35,6 +43,7 @@ struct SuddenlyHungryApp: App {
             // suddenlyhungry://plan — открыть план (например, из покупок holodOS).
             .onOpenURL { url in
                 if url.host == "plan" { selectedTab = .plan }
+                if url.host == "today" { selectedTab = .today }
                 if url.host == "recipes" { selectedTab = .recipes }
             }
         }
