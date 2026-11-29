@@ -203,6 +203,8 @@ supabase/
   migrate-hungry-recipes.sql     — этап 1: meal_types, energy, is_safe, amount_note, is_base, новая save_recipe
   migrate-hungry-plan.sql        — этап 2: план блюд, перенос, остатки, realtime
   check-hungry-plan.sql          — проверка этапа 2 без изменения данных
+  migrate-hungry-suggest.sql     — этап 3: plan_meals — подобранные блюда одной транзакцией
+  check-hungry-suggest.sql       — проверка этапа 3 без изменения данных
   fill-dinners-from-lunches.sql  — разово: обеды становятся ещё и ужинами (применён 29 ноября 2026)
 .env.example
 vercel.json
