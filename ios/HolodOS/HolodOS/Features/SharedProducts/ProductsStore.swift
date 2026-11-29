@@ -11,6 +11,9 @@ final class ProductsStore {
     private(set) var fridgeProducts: [Product] = []
     private(set) var shoppingProducts: [Product] = []
     private(set) var pausedProducts: [Product] = []
+    /// Почему продукт нужно купить: для рациона или для запаса. Ключ — id продукта.
+    private(set) var needs: [UUID: ProductNeed] = [:]
+    private var listenTask: Task<Void, Never>?
     private(set) var isLoadingFridge = false
     private(set) var isLoadingShopping = false
     private(set) var fridgeError: String?
@@ -27,7 +30,45 @@ final class ProductsStore {
     }
 
     func products(for status: ProductStatus) -> [Product] {
-        status == .active ? fridgeProducts : shoppingProducts
+        status == .active ? fridgeProducts : shoppingWithNeeds
+    }
+
+    /// Покупки плюс отложенные продукты, которые нужны блюдам из плана или запасу.
+    var shoppingWithNeeds: [Product] {
+        let shoppingIds = Set(shoppingProducts.map(\.id))
+        let neededPaused = pausedProducts.filter { needs[$0.id] != nil && !shoppingIds.contains($0.id) }
+        return shoppingProducts + neededPaused
+    }
+
+    /// «Отложено» без тех, что уже показаны в покупках как нужные.
+    var visiblePausedProducts: [Product] {
+        pausedProducts.filter { needs[$0.id] == nil }
+    }
+
+    func need(for product: Product) -> ProductNeed? {
+        needs[product.id]
+    }
+
+    private func loadNeeds() async {
+        let loaded = await service.fetchNeeds()
+        needs = Dictionary(loaded.map { ($0.productId, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Правки со второго телефона и из Suddenly Hungry приезжают сами.
+    func startListening() {
+        guard listenTask == nil else { return }
+        listenTask = Task { [weak self] in
+            let stream = LiveChanges.stream(
+                channel: "holodos-products",
+                tables: ["products", "meal_plan_entries", "meal_plan_group_choices"]
+            )
+            for await _ in stream {
+                try? await Task.sleep(for: .milliseconds(300))
+                guard let self else { return }
+                await self.refreshAll()
+            }
+            self?.listenTask = nil
+        }
     }
 
     func isLoading(_ status: ProductStatus) -> Bool {
@@ -55,6 +96,7 @@ final class ProductsStore {
             let products = try await service.fetchProducts(status: status)
             setProducts(products.visibleInMainList(), for: status)
             await loadPaused()
+            await loadNeeds()
         } catch {
             setError(error.localizedDescription, for: status)
             setProducts([], for: status)
@@ -70,6 +112,7 @@ final class ProductsStore {
             let products = try await service.fetchProducts(status: status)
             setProducts(products.visibleInMainList(), for: status)
             await loadPaused()
+            await loadNeeds()
         } catch {
             setError(error.localizedDescription, for: status)
         }
@@ -79,7 +122,8 @@ final class ProductsStore {
         async let fridge: Void = refreshWithoutPaused(.active)
         async let shopping: Void = refreshWithoutPaused(.finished)
         async let paused: Void = loadPaused()
-        _ = await (fridge, shopping, paused)
+        async let needs: Void = loadNeeds()
+        _ = await (fridge, shopping, paused, needs)
     }
 
     func addProduct(name: String, to status: ProductStatus) async throws {
@@ -91,8 +135,10 @@ final class ProductsStore {
         let previousShopping = shoppingProducts
         let previousCompleted = shoppingCompletedToday
 
+        let previousPaused = pausedProducts
         withAnimation(.easeInOut(duration: 0.32)) {
             shoppingProducts.removeAll { $0.id == product.id }
+            pausedProducts.removeAll { $0.id == product.id }
         }
         playSuccessHaptic()
         let next = previousCompleted + 1
@@ -105,6 +151,7 @@ final class ProductsStore {
         } catch {
             withAnimation(.easeInOut(duration: 0.25)) {
                 shoppingProducts = previousShopping
+                pausedProducts = previousPaused
             }
             ShoppingProgressStorage.setCompletedCount(previousCompleted)
             shoppingCompletedToday = previousCompleted

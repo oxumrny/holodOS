@@ -19,14 +19,29 @@ struct ProductListView: View {
     @State private var alertMessage: String?
     @State private var isShowingErrorAlert = false
     @State private var collapsedSectionIDs: Set<String> = []
+    @Environment(\.openURL) private var openURL
 
     private var products: [Product] {
         store.products(for: status)
     }
 
+    /// Продукты для блюд из плана — отдельной секцией сверху покупок, по дате.
+    private var planProducts: [Product] {
+        guard status == .finished else { return [] }
+        return ProductGrouping.filtered(products, searchText: searchText)
+            .filter { store.need(for: $0)?.reason == .mealPlan }
+            .sorted { left, right in
+                let leftDate = store.need(for: left)?.neededBy ?? ""
+                let rightDate = store.need(for: right)?.neededBy ?? ""
+                return leftDate == rightDate ? left.name < right.name : leftDate < rightDate
+            }
+    }
+
     private var sections: [ProductSection] {
-        ProductGrouping.sections(
+        let planIds = Set(planProducts.map(\.id))
+        return ProductGrouping.sections(
             from: ProductGrouping.filtered(products, searchText: searchText)
+                .filter { !planIds.contains($0.id) }
         )
     }
 
@@ -40,7 +55,7 @@ struct ProductListView: View {
 
     private var hasPausedSection: Bool {
         allowsPause && searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !store.pausedProducts.isEmpty
+            && !store.visiblePausedProducts.isEmpty
     }
 
     private var isEmpty: Bool {
@@ -52,6 +67,7 @@ struct ProductListView: View {
             && errorMessage == nil
             && !products.isEmpty
             && sections.isEmpty
+            && planProducts.isEmpty
             && !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
@@ -131,6 +147,26 @@ struct ProductListView: View {
 
     private var productList: some View {
         List {
+            if !planProducts.isEmpty {
+                Section {
+                    ForEach(planProducts) { product in
+                        productRow(product)
+                    }
+                } header: {
+                    HStack {
+                        Text("Для рациона")
+                        Spacer()
+                        Button("План") {
+                            openURL(URL(string: "suddenlyhungry://plan")!)
+                        }
+                        .font(.footnote)
+                        .textCase(nil)
+                    }
+                } footer: {
+                    Text("Нужно для блюд из Suddenly Hungry. Купили — метка исчезнет сама.")
+                }
+            }
+
             ForEach(sections) { section in
                 Section {
                     if isSectionExpanded(section.id) {
@@ -151,7 +187,7 @@ struct ProductListView: View {
             }
 
             if hasPausedSection {
-                PausedProductsSection(products: store.pausedProducts) { product in
+                PausedProductsSection(products: store.visiblePausedProducts) { product in
                     Task { await resume(product) }
                 }
             }
@@ -182,7 +218,7 @@ struct ProductListView: View {
 
     @ViewBuilder
     private func productRow(_ product: Product) -> some View {
-        ProductRowView(product: product)
+        ProductRowView(product: product, note: store.need(for: product)?.label)
             .swipeActions(edge: swipeEdge, allowsFullSwipe: true) {
                 Button {
                     Task { await performSwipe(for: product) }

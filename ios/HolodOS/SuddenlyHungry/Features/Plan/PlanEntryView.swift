@@ -34,6 +34,9 @@ struct PlanEntryView: View {
                     Label("Остатки вчерашнего ужина — готовить не нужно", systemImage: "takeoutbag.and.cup.and.straw")
                 } else if !missing.isEmpty {
                     LabeledContent("Купить", value: missing.map(\.name).joined(separator: ", "))
+                    Link(destination: URL(string: "holodos://shopping")!) {
+                        Label("Открыть покупки в holodOS", systemImage: "cart")
+                    }
                 }
                 if let recipe {
                     NavigationLink {

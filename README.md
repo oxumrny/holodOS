@@ -205,6 +205,8 @@ supabase/
   check-hungry-plan.sql          — проверка этапа 2 без изменения данных
   migrate-hungry-suggest.sql     — этап 3: plan_meals — подобранные блюда одной транзакцией
   check-hungry-suggest.sql       — проверка этапа 3 без изменения данных
+  migrate-hungry-needs.sql       — этап 4: view product_needs_v — что докупить для плана и запаса
+  check-hungry-needs.sql         — проверка этапа 4 без изменения данных
   fill-dinners-from-lunches.sql  — разово: обеды становятся ещё и ужинами (применён 29 ноября 2026)
 .env.example
 vercel.json

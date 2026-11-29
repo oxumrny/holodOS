@@ -27,6 +27,12 @@ struct RootTabView: View {
             }
             .tag(AppTab.fridge)
         }
+        .task { store.startListening() }
+        // holodos://shopping — открыть покупки (например, из Suddenly Hungry).
+        .onOpenURL { url in
+            if url.host == "shopping" { selectedTab = .shopping }
+            if url.host == "fridge" { selectedTab = .fridge }
+        }
     }
 }
 

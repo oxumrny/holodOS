@@ -2,7 +2,7 @@
 
 Нативное iOS-приложение и второй таргет **Suddenly Hungry** (рецепты и рацион, см. [SUDDENLY_HUNGRY.md](../../SUDDENLY_HUNGRY.md)). Backend — тот же Supabase, что у веб-приложения. UI — системный iOS (`TabView`, `NavigationStack`, `List`).
 
-Сейчас в приложении: холодос, покупки, поиск, перенос между списками и пауза. Рецепты, магазины и настройки есть только на вебе. Веб не скрывает продукты с `is_paused`. Общие правила — в корневом [BEHAVIOR.md](../../BEHAVIOR.md).
+Сейчас в приложении: холодос, покупки, поиск, перенос между списками и пауза. В покупках — метки из Suddenly Hungry: секция «Для рациона» (по дате, к какому дню нужно) и «для запаса»; отложенный продукт, нужный для плана, виден в покупках. Изменения со второго телефона и из Suddenly Hungry приходят без обновления (Supabase Realtime). Ссылки: `holodos://shopping`, `suddenlyhungry://plan`. Рецепты, магазины и настройки есть только на вебе. Веб не скрывает продукты с `is_paused`. Общие правила — в корневом [BEHAVIOR.md](../../BEHAVIOR.md).
 
 Кастомный визуальный прототип заморожен в ветке `cursor/ios-design-prototype` (тег `ios-design-prototype-v1`).
 
@@ -52,7 +52,7 @@ URL и anon key подставляются в `HolodOS/Info.plist` при сбо
 
 Второй таргет в том же проекте, схема `SuddenlyHungry`, bundle id `com.xenbi.suddenlyhungry.app`. Секреты общие: тот же `Configs/Secrets.xcconfig`.
 
-Перед запуском в Supabase должны быть применены `supabase/migrate-recipe-ingredients-nullable.sql`, `migrate-save-recipe-rpc.sql` (этап 0) `migrate-hungry-recipes.sql` (этап 1) `migrate-hungry-plan.sql` (этап 2) и `migrate-hungry-suggest.sql` (этап 3).
+Перед запуском в Supabase должны быть применены `supabase/migrate-recipe-ingredients-nullable.sql`, `migrate-save-recipe-rpc.sql` (этап 0) `migrate-hungry-recipes.sql` (этап 1) `migrate-hungry-plan.sql` (этап 2) `migrate-hungry-suggest.sql` (этап 3) и `migrate-hungry-needs.sql` (этап 4).
 
 Сейчас: вкладка «План» — дни от сегодня (минимум три, «Продлить на день» без ограничения), завтрак/обед/ужин, перенос со сдвигом очереди, ужин на 4 порции с обедом-остатками, выбор варианта в группах, синхронизация между телефонами через Supabase Realtime. Подбор: «Предложить блюда» заполняет пустое по силам и вечеру дня, «Другой вариант» на блоке, правило «одна основа в день» (`Domain/PlanSuggester.swift`). Вкладка «Рецепты» — список рецептов со статусами «Можно сейчас / Не хватает / Нужно поправить», фильтр по приёму пищи, поиск, карточка блюда с граммовками, редактор с группами «одно из» и созданием продукта, экран «Основы».
 

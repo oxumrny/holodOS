@@ -6,5 +6,16 @@
 	<string>$(SUPABASE_URL)</string>
 	<key>SUPABASE_ANON_KEY</key>
 	<string>$(SUPABASE_ANON_KEY)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>Suddenly Hungry</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>suddenlyhungry</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>
