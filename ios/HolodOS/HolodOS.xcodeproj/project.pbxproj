@@ -13,22 +13,22 @@
 		50A6350E2BB14DA7BF353965 /* ShoppingListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 598F04CA3AF840B88DBAE654 /* ShoppingListView.swift */; };
 		51B7461F3CC25EB80C464076 /* ShoppingProgressTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60C857204DD36FC90D575187 /* ShoppingProgressTracker.swift */; };
 		69B47498658F46B2A13BA37E /* SupabaseClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 573BC27C6B5049C1B9A880F3 /* SupabaseClient.swift */; };
+		8BD6B8D91887F40FDD40483B /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 152D3AA0F435C06F1FA40EAF /* Supabase */; };
 		9FD21BB877F34C6E94B35A0D /* ProductGrouping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78092A45613847CE858A70B6 /* ProductGrouping.swift */; };
 		AE8A30C5CE4C4F8E86620A9B /* CategoryDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B4B2B8BA6C448CA95BF038 /* CategoryDetector.swift */; };
 		B2C3D4E5F6A748901BCDEF02 /* AddProductSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2B3A4D5E6F748901BCDEF0 /* AddProductSheet.swift */; };
-		C3D4E5F6A7B849012CDEF123 /* CollapsibleSectionHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4E5F6A7B8C950123DEF234 /* CollapsibleSectionHeader.swift */; };
+		B3C9C496A2394CE39BEFB183 /* SupabaseClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 573BC27C6B5049C1B9A880F3 /* SupabaseClient.swift */; };
 		B9292595C0CF4108A2F42307 /* ProductService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39C420E8FF304BF6AC8C982A /* ProductService.swift */; };
+		C0AD31FED1650C4CD68B72D7 /* CategoryDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B4B2B8BA6C448CA95BF038 /* CategoryDetector.swift */; };
 		C2E3035CDF314C03846BE603 /* ProductRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F93A1AA640E24AE8AB86C02C /* ProductRowView.swift */; };
+		C3D4E5F6A7B849012CDEF123 /* CollapsibleSectionHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4E5F6A7B8C950123DEF234 /* CollapsibleSectionHeader.swift */; };
 		C76264902A1949AFB33E54CA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 25A30736589C482BA6D1C307 /* Assets.xcassets */; };
 		DB247DE5300AA31300EE38C2 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = B021AB8D3A4248C3A3F68E25 /* Supabase */; };
 		DE32CBABF24B42BB851AFC18 /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB50742DE73E429DBC97A642 /* RootTabView.swift */; };
 		E60E2D8504844F7FAE137776 /* PausedProductsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03BAC5216435431EAFF4E7FC /* PausedProductsSection.swift */; };
 		EBE18450C7914D87BC2558C7 /* HolodOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CCB20C35FFE4147B717F2B5 /* HolodOSApp.swift */; };
-		F424635E68714D1CB4666853 /* ProductListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 840CC4467FD84EF080760F80 /* ProductListView.swift */; };
 		ED780ADF948DB0EA41347847 /* Product.swift in Sources */ = {isa = PBXBuildFile; fileRef = A94A2FE8A7D94BE995F95E15 /* Product.swift */; };
-		B3C9C496A2394CE39BEFB183 /* SupabaseClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 573BC27C6B5049C1B9A880F3 /* SupabaseClient.swift */; };
-		C0AD31FED1650C4CD68B72D7 /* CategoryDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B4B2B8BA6C448CA95BF038 /* CategoryDetector.swift */; };
-		8BD6B8D91887F40FDD40483B /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 152D3AA0F435C06F1FA40EAF /* Supabase */; };
+		F424635E68714D1CB4666853 /* ProductListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 840CC4467FD84EF080760F80 /* ProductListView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -46,15 +46,15 @@
 		840CC4467FD84EF080760F80 /* ProductListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductListView.swift; sourceTree = "<group>"; };
 		84ADD743DA24428692D3595A /* FridgeListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FridgeListView.swift; sourceTree = "<group>"; };
 		8F316565D5804D299629F245 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		9092223D614B2BDEE0EA2BD7 /* SuddenlyHungry.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SuddenlyHungry.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9CCB20C35FFE4147B717F2B5 /* HolodOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HolodOSApp.swift; sourceTree = "<group>"; };
 		A42468401D964039B9AA241D /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		A94A2FE8A7D94BE995F95E15 /* Product.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Product.swift; sourceTree = "<group>"; };
 		C2B3A4D5E6F748901BCDEF0 /* AddProductSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddProductSheet.swift; sourceTree = "<group>"; };
-		D4E5F6A7B8C950123DEF234 /* CollapsibleSectionHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollapsibleSectionHeader.swift; sourceTree = "<group>"; };
 		CB50742DE73E429DBC97A642 /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabView.swift; sourceTree = "<group>"; };
+		D4E5F6A7B8C950123DEF234 /* CollapsibleSectionHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollapsibleSectionHeader.swift; sourceTree = "<group>"; };
 		F5B4B2B8BA6C448CA95BF038 /* CategoryDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryDetector.swift; sourceTree = "<group>"; };
 		F93A1AA640E24AE8AB86C02C /* ProductRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductRowView.swift; sourceTree = "<group>"; };
-		9092223D614B2BDEE0EA2BD7 /* SuddenlyHungry.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SuddenlyHungry.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -79,19 +79,19 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		188DA2C86A4B4EC5936BD167 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				DB247DE5300AA31300EE38C2 /* Supabase in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		10F9865ED544E226860D3B0A /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				8BD6B8D91887F40FDD40483B /* Supabase in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		188DA2C86A4B4EC5936BD167 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DB247DE5300AA31300EE38C2 /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -203,26 +203,6 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		C549266FBED94D2C9E74D185 /* HolodOS */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = BE2FA7A835CB45408F18E1F8 /* Build configuration list for PBXNativeTarget "HolodOS" */;
-			buildPhases = (
-				ADD9AD25AA9842A2ADF0A162 /* Sources */,
-				188DA2C86A4B4EC5936BD167 /* Frameworks */,
-				3AEEA00E5F0A4E2F8FA28072 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = HolodOS;
-			packageProductDependencies = (
-				B021AB8D3A4248C3A3F68E25 /* Supabase */,
-			);
-			productName = HolodOS;
-			productReference = 697A4007F4844BC2B4010FA7 /* HolodOS.app */;
-			productType = "com.apple.product-type.application";
-		};
 		3595EFCB6F574E58127C0C7C /* SuddenlyHungry */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 281CE37C2A5700E19C5B3773 /* Build configuration list for PBXNativeTarget "SuddenlyHungry" */;
@@ -246,6 +226,26 @@
 			productReference = 9092223D614B2BDEE0EA2BD7 /* SuddenlyHungry.app */;
 			productType = "com.apple.product-type.application";
 		};
+		C549266FBED94D2C9E74D185 /* HolodOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BE2FA7A835CB45408F18E1F8 /* Build configuration list for PBXNativeTarget "HolodOS" */;
+			buildPhases = (
+				ADD9AD25AA9842A2ADF0A162 /* Sources */,
+				188DA2C86A4B4EC5936BD167 /* Frameworks */,
+				3AEEA00E5F0A4E2F8FA28072 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HolodOS;
+			packageProductDependencies = (
+				B021AB8D3A4248C3A3F68E25 /* Supabase */,
+			);
+			productName = HolodOS;
+			productReference = 697A4007F4844BC2B4010FA7 /* HolodOS.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -257,7 +257,6 @@
 				LastUpgradeCheck = 1600;
 			};
 			buildConfigurationList = 69F4FDA47C7A42D184E7A6A0 /* Build configuration list for PBXProject "HolodOS" */;
-			preferredProjectObjectVersion = 77;
 			developmentRegion = ru;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -269,6 +268,7 @@
 			packageReferences = (
 				0750C988B89349E29FBF39B0 /* XCRemoteSwiftPackageReference "supabase-swift" */,
 			);
+			preferredProjectObjectVersion = 77;
 			productRefGroup = DFB6E772B328429EA730C59D /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -280,6 +280,13 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		202EF181C9BAFAA86ADA277C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		3AEEA00E5F0A4E2F8FA28072 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -288,16 +295,19 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		202EF181C9BAFAA86ADA277C /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		35B71427134B540323D29290 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				ED780ADF948DB0EA41347847 /* Product.swift in Sources */,
+				B3C9C496A2394CE39BEFB183 /* SupabaseClient.swift in Sources */,
+				C0AD31FED1650C4CD68B72D7 /* CategoryDetector.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		ADD9AD25AA9842A2ADF0A162 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -318,16 +328,6 @@
 				B9292595C0CF4108A2F42307 /* ProductService.swift in Sources */,
 				AE8A30C5CE4C4F8E86620A9B /* CategoryDetector.swift in Sources */,
 				69B47498658F46B2A13BA37E /* SupabaseClient.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		35B71427134B540323D29290 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				ED780ADF948DB0EA41347847 /* Product.swift in Sources */,
-				B3C9C496A2394CE39BEFB183 /* SupabaseClient.swift in Sources */,
-				C0AD31FED1650C4CD68B72D7 /* CategoryDetector.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -361,6 +361,39 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 			};
 			name = Debug;
+		};
+		452B241307B671B8B3A6B822 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A42468401D964039B9AA241D /* Release.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = DFAK7479VW;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
+				INFOPLIST_FILE = SuddenlyHungry/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Suddenly Hungry";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.xenbi.suddenlyhungry.app;
+				PRODUCT_NAME = SuddenlyHungry;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
 		};
 		4A27C49E184041A98D60639F /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -411,23 +444,6 @@
 			};
 			name = Release;
 		};
-		E858DC405F984A52BCBF1369 /* Release */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = A42468401D964039B9AA241D /* Release.xcconfig */;
-			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				COPY_PHASE_STRIP = NO;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				SDKROOT = iphoneos;
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_VERSION = 5.0;
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
 		BF3985D3DDA83584D71498F1 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 48EFCF783E5C4B80ABF34CAD /* Debug.xcconfig */;
@@ -461,42 +477,35 @@
 			};
 			name = Debug;
 		};
-		452B241307B671B8B3A6B822 /* Release */ = {
+		E858DC405F984A52BCBF1369 /* Release */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = A42468401D964039B9AA241D /* Release.xcconfig */;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = DFAK7479VW;
-				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
-				INFOPLIST_FILE = SuddenlyHungry/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Suddenly Hungry";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.xenbi.suddenlyhungry.app;
-				PRODUCT_NAME = SuddenlyHungry;
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				SDKROOT = iphoneos;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SUPPORTS_MACCATALYST = NO;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				TARGETED_DEVICE_FAMILY = 1;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		281CE37C2A5700E19C5B3773 /* Build configuration list for PBXNativeTarget "SuddenlyHungry" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BF3985D3DDA83584D71498F1 /* Debug */,
+				452B241307B671B8B3A6B822 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		69F4FDA47C7A42D184E7A6A0 /* Build configuration list for PBXProject "HolodOS" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -515,15 +524,6 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		281CE37C2A5700E19C5B3773 /* Build configuration list for PBXNativeTarget "SuddenlyHungry" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				BF3985D3DDA83584D71498F1 /* Debug */,
-				452B241307B671B8B3A6B822 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -538,12 +538,12 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		B021AB8D3A4248C3A3F68E25 /* Supabase */ = {
+		152D3AA0F435C06F1FA40EAF /* Supabase */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 0750C988B89349E29FBF39B0 /* XCRemoteSwiftPackageReference "supabase-swift" */;
 			productName = Supabase;
 		};
-		152D3AA0F435C06F1FA40EAF /* Supabase */ = {
+		B021AB8D3A4248C3A3F68E25 /* Supabase */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 0750C988B89349E29FBF39B0 /* XCRemoteSwiftPackageReference "supabase-swift" */;
 			productName = Supabase;
