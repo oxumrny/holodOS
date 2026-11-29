@@ -19,6 +19,8 @@ struct PlanView: View {
 
     var body: some View {
         List {
+            noEnergySection
+
             if store.hasEmptySlots {
                 Section {
                     Button {
@@ -177,6 +179,33 @@ struct PlanView: View {
                 .contentShape(Rectangle())
             }
             .tint(.primary)
+        }
+    }
+
+    /// «Нет сил?» — перекусы, которые можно съесть прямо сейчас.
+    /// Если перекусов-рецептов нет совсем, блока нет: ничего не требуем.
+    @ViewBuilder
+    private var noEnergySection: some View {
+        let snacks = store.recipes.recipes.filter { $0.mealTypes.contains(.snack) }
+        let ready = snacks.filter { store.recipes.evaluation(for: $0).status == .ready }
+        if !snacks.isEmpty {
+            Section {
+                if ready.isEmpty {
+                    Text("Сейчас под рукой ничего нет. Продукты для перекусов уже в покупках с пометкой «для запаса».")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(ready) { recipe in
+                        NavigationLink {
+                            RecipeDetailView(store: store.recipes, recipeId: recipe.id)
+                        } label: {
+                            RecipeRowView(recipe: recipe, evaluation: store.recipes.evaluation(for: recipe))
+                        }
+                    }
+                }
+            } header: {
+                Label("Нет сил?", systemImage: "leaf")
+            }
         }
     }
 

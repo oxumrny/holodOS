@@ -29,6 +29,8 @@
 		EBE18450C7914D87BC2558C7 /* HolodOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CCB20C35FFE4147B717F2B5 /* HolodOSApp.swift */; };
 		ED780ADF948DB0EA41347847 /* Product.swift in Sources */ = {isa = PBXBuildFile; fileRef = A94A2FE8A7D94BE995F95E15 /* Product.swift */; };
 		F424635E68714D1CB4666853 /* ProductListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 840CC4467FD84EF080760F80 /* ProductListView.swift */; };
+		E968F1363D53B89492A03F16 /* ProductNeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 904FF613BF017FC9BA642F65 /* ProductNeed.swift */; };
+		28FB9BF296E7565FC092CF59 /* LiveChanges.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE598B75BADED9F5ED1FD903 /* LiveChanges.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -55,6 +57,8 @@
 		D4E5F6A7B8C950123DEF234 /* CollapsibleSectionHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollapsibleSectionHeader.swift; sourceTree = "<group>"; };
 		F5B4B2B8BA6C448CA95BF038 /* CategoryDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryDetector.swift; sourceTree = "<group>"; };
 		F93A1AA640E24AE8AB86C02C /* ProductRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductRowView.swift; sourceTree = "<group>"; };
+		904FF613BF017FC9BA642F65 /* ProductNeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductNeed.swift; sourceTree = "<group>"; };
+		AE598B75BADED9F5ED1FD903 /* LiveChanges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveChanges.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -105,6 +109,8 @@
 				39C420E8FF304BF6AC8C982A /* ProductService.swift */,
 				F5B4B2B8BA6C448CA95BF038 /* CategoryDetector.swift */,
 				573BC27C6B5049C1B9A880F3 /* SupabaseClient.swift */,
+				904FF613BF017FC9BA642F65 /* ProductNeed.swift */,
+				AE598B75BADED9F5ED1FD903 /* LiveChanges.swift */,
 			);
 			path = Data;
 			sourceTree = "<group>";
@@ -327,6 +333,8 @@
 				37BBF7AA1089443BABF68C3B /* Product.swift in Sources */,
 				B9292595C0CF4108A2F42307 /* ProductService.swift in Sources */,
 				AE8A30C5CE4C4F8E86620A9B /* CategoryDetector.swift in Sources */,
+				28FB9BF296E7565FC092CF59 /* LiveChanges.swift in Sources */,
+				E968F1363D53B89492A03F16 /* ProductNeed.swift in Sources */,
 				69B47498658F46B2A13BA37E /* SupabaseClient.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

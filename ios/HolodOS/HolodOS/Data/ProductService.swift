@@ -55,6 +55,20 @@ struct ProductService: Sendable {
         }
     }
 
+    /// Что нужно купить для плана и запаса перекусов (view из Suddenly Hungry).
+    /// Если view ещё нет в базе — пустой список, список покупок работает как раньше.
+    func fetchNeeds() async -> [ProductNeed] {
+        do {
+            return try await client
+                .from("product_needs_v")
+                .select()
+                .execute()
+                .value
+        } catch {
+            return []
+        }
+    }
+
     func addProduct(name: String, status: ProductStatus) async throws {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {

@@ -32,6 +32,11 @@ struct SuddenlyHungryApp: App {
                 .tabItem { Label("Рецепты", systemImage: "book") }
                 .tag(AppTab.recipes)
             }
+            // suddenlyhungry://plan — открыть план (например, из покупок holodOS).
+            .onOpenURL { url in
+                if url.host == "plan" { selectedTab = .plan }
+                if url.host == "recipes" { selectedTab = .recipes }
+            }
         }
     }
 }
