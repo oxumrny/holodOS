@@ -47,6 +47,12 @@ struct DayKey: Hashable, Comparable, Sendable, Codable, Identifiable {
         return text.prefix(1).uppercased() + text.dropFirst()
     }
 
+    /// «Воскресенье, 29 ноября» — без «Сегодня/Завтра».
+    var dateTitle: String {
+        let text = Self.formatter.string(from: date())
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
     private static let formatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "ru_RU")

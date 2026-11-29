@@ -24,6 +24,56 @@ struct PlanService: Sendable {
         }
     }
 
+    /// Вчерашние обед и ужин, на которые ещё не ответили (для утренней карточки).
+    func fetchUnansweredMeals(on day: DayKey) async throws -> [MealPlanEntry] {
+        do {
+            return try await client
+                .from("meal_plan_entries")
+                .select("*, meal_plan_group_choices (group_id, product_id)")
+                .eq("status", value: "planned")
+                .eq("planned_date", value: day.value)
+                .in("slot", values: [PlanSlot.lunch.rawValue, PlanSlot.dinner.rawValue])
+                .is("leftover_of", value: nil)
+                .execute()
+                .value
+        } catch {
+            throw RecipeServiceError.wrap(error)
+        }
+    }
+
+    /// Карточка достаётся тому, кто первым открыл приложение в этот день.
+    func claimMorningCard(today: DayKey) async throws -> Bool {
+        do {
+            return try await client
+                .rpc("claim_morning_card", params: TodayParams(today: today.value))
+                .execute()
+                .value
+        } catch {
+            throw RecipeServiceError.wrap(error)
+        }
+    }
+
+    /// «Не ответили — считаем приготовленным» для всего, что уже не спросят.
+    func settlePastMeals(today: DayKey) async throws {
+        do {
+            try await client
+                .rpc("settle_past_meals", params: TodayParams(today: today.value))
+                .execute()
+        } catch {
+            throw RecipeServiceError.wrap(error)
+        }
+    }
+
+    func markCooked(entryId: UUID) async throws {
+        do {
+            try await client
+                .rpc("mark_meal_cooked", params: CookedParams(entryId: entryId))
+                .execute()
+        } catch {
+            throw RecipeServiceError.wrap(error)
+        }
+    }
+
     func fetchDays(from day: DayKey) async throws -> [PlanDay] {
         do {
             return try await client
@@ -230,6 +280,22 @@ private struct ChoicePayload: Encodable {
         case entryId = "entry_id"
         case groupId = "group_id"
         case productId = "product_id"
+    }
+}
+
+private struct TodayParams: Encodable {
+    let today: String
+
+    enum CodingKeys: String, CodingKey {
+        case today = "p_today"
+    }
+}
+
+private struct CookedParams: Encodable {
+    let entryId: UUID
+
+    enum CodingKeys: String, CodingKey {
+        case entryId = "p_entry_id"
     }
 }
 
