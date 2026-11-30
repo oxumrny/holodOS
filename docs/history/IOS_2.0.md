@@ -60,7 +60,7 @@ ios/
 
 Источники правды в репо:
 
-- [README.md](./README.md) — продукт и поведение
+- [README.md](../pages/web.md) — продукт и поведение
 - `src/hooks/useProducts.ts` — CRUD продуктов
 - `src/lib/detectCategory.ts` — автокатегории
 - `src/types/product.ts` — модель, `CATEGORY_ORDER`
