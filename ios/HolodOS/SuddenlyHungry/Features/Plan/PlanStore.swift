@@ -8,7 +8,6 @@ final class PlanStore {
     let recipes: RecipesStore
 
     private(set) var entries: [MealPlanEntry] = []
-    private(set) var extraDays: Set<DayKey> = []
     private(set) var evenings: [DayKey: Evening] = [:]
     /// Что уже показывал «Другой вариант» для каждого блюда — чтобы не ходить по кругу сразу.
     private var shownAlternatives: [UUID: Set<UUID>] = [:]
@@ -21,30 +20,41 @@ final class PlanStore {
     private(set) var errorMessage: String?
     private var listenTask: Task<Void, Never>?
 
-    /// Сколько дней показываем минимум.
-    static let baseHorizon = 3
+    /// Счётчик «План на N дней» — свой на каждом телефоне.
+    private static let dayCountKey = "planDayCount"
+
+    /// Сколько дней видно и сколько заполняет «Предложить блюда».
+    var dayCount: Int {
+        didSet { UserDefaults.standard.set(dayCount, forKey: Self.dayCountKey) }
+    }
 
     init(recipes: RecipesStore, service: PlanService = PlanService()) {
         self.recipes = recipes
         self.service = service
+        let saved = UserDefaults.standard.integer(forKey: Self.dayCountKey)
+        dayCount = saved >= PlanHorizon.minCount ? saved : PlanHorizon.defaultCount
     }
 
     // MARK: - Чтение
 
-    /// Сегодня и дальше: минимум три дня, плюс дни с блюдами и добавленные «Продлить».
+    /// Сегодня и дальше — ровно столько дней, сколько на счётчике.
     var days: [DayKey] {
-        let today = DayKey.today
-        var last = today.adding(days: Self.baseHorizon - 1)
-        for day in entries.map(\.plannedDate) + Array(extraDays) where day > last {
-            last = day
-        }
-        var result: [DayKey] = []
-        var day = today
-        while day <= last {
-            result.append(day)
-            day = day.adding(days: 1)
-        }
-        return result
+        PlanHorizon.days(from: .today, count: dayCount)
+    }
+
+    var dayCountRange: ClosedRange<Int> {
+        PlanHorizon.range(today: .today, plannedDates: entries.map(\.plannedDate))
+    }
+
+    /// Даты блюд, которые стоят дальше видимых дней. Они в плане, просто не показаны.
+    var hiddenDates: [DayKey] {
+        guard let last = days.last else { return [] }
+        return PlanHorizon.hiddenDates(entries.map(\.plannedDate), lastVisible: last)
+    }
+
+    /// «Показать их»: счётчик дотягивается до последнего блюда.
+    func showAllPlanned() {
+        dayCount = PlanHorizon.countToShow(today: .today, plannedDates: entries.map(\.plannedDate))
     }
 
     func entry(on day: DayKey, slot: PlanSlot) -> MealPlanEntry? {
@@ -106,7 +116,6 @@ final class PlanStore {
             async let daysRequest = service.fetchDays(from: today)
             let (loadedEntries, loadedDays) = try await (entriesRequest, daysRequest)
             entries = loadedEntries
-            extraDays = Set(loadedDays.map(\.day))
             evenings = Dictionary(loadedDays.map { ($0.day, $0.evening) }, uniquingKeysWith: { first, _ in first })
             errorMessage = nil
         } catch {
@@ -251,11 +260,5 @@ final class PlanStore {
 
     var todayEntries: [MealPlanEntry] {
         entries.filter { $0.plannedDate == .today }
-    }
-
-    func addDay() async throws {
-        guard let last = days.last else { return }
-        try await service.addDay(last.adding(days: 1))
-        await refresh()
     }
 }
