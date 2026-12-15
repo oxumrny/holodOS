@@ -53,6 +53,18 @@ struct DayKey: Hashable, Comparable, Sendable, Codable, Identifiable {
         return text.prefix(1).uppercased() + text.dropFirst()
     }
 
+    /// «7 декабря».
+    var dayMonthTitle: String {
+        Self.dayMonthFormatter.string(from: date())
+    }
+
+    private static let dayMonthFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ru_RU")
+        formatter.setLocalizedDateFormatFromTemplate("dMMMM")
+        return formatter
+    }()
+
     private static let formatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "ru_RU")

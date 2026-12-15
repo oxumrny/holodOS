@@ -13,14 +13,16 @@ struct PlanView: View {
 
     @State private var chooserTarget: PlanTarget?
     @State private var errorMessage: String?
-    @State private var isAddingDay = false
     @State private var isSuggesting = false
     @State private var notice: String?
 
     var body: some View {
         List {
-            if store.hasEmptySlots {
-                Section {
+            Section {
+                Stepper(value: $store.dayCount, in: store.dayCountRange) {
+                    Label("План на \(PlanHorizon.daysText(store.dayCount))", systemImage: "calendar")
+                }
+                if store.hasEmptySlots {
                     Button {
                         suggest()
                     } label: {
@@ -31,7 +33,9 @@ struct PlanView: View {
                         }
                     }
                     .disabled(isSuggesting)
-                } footer: {
+                }
+            } footer: {
+                if store.hasEmptySlots {
                     Text("Пустые места заполнятся по силам и вечеру. То, что уже стоит, не изменится.")
                 }
             }
@@ -50,13 +54,16 @@ struct PlanView: View {
                 }
             }
 
-            Section {
-                Button {
-                    addDay()
-                } label: {
-                    Label("Продлить на день", systemImage: "calendar.badge.plus")
+            if let lastHidden = store.hiddenDates.last {
+                Section {
+                    Button {
+                        withAnimation { store.showAllPlanned() }
+                    } label: {
+                        Label("Показать до \(lastHidden.dayMonthTitle)", systemImage: "calendar.badge.plus")
+                    }
+                } header: {
+                    Text("Дальше в плане ещё \(PlanHorizon.mealsText(store.hiddenDates.count))")
                 }
-                .disabled(isAddingDay)
             }
         }
         .overlay {
@@ -219,14 +226,6 @@ struct PlanView: View {
             if !replaced {
                 notice = "Других подходящих рецептов для этого места нет."
             }
-        }
-    }
-
-    private func addDay() {
-        isAddingDay = true
-        run {
-            defer { isAddingDay = false }
-            try await store.addDay()
         }
     }
 

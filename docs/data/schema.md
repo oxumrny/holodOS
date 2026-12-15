@@ -15,7 +15,7 @@
 | `recipe_ingredient_group_options` | `id`, `group_id`, `product_id` (может быть `null`), `amount_note` | статус рецепта |
 | `meal_plan_entries` | `planned_date`, `slot` (breakfast / lunch / dinner), `recipe_id`, `portions` (2 / 4), `leftover_of`, `status` (planned / cooked), `cooked_at` | [очередь плана](../features/plan-queue.md), [утренняя карточка](../features/morning-card.md) |
 | `meal_plan_group_choices` | `entry_id`, `group_id`, `product_id` | очередь плана, покупки для рациона |
-| `plan_days` | `day`, `evening` (busy / normal / free), `morning_card_shown_at` | подбор, утренняя карточка, «Продлить на день» |
+| `plan_days` | `day`, `evening` (busy / normal / free), `morning_card_shown_at` | подбор, утренняя карточка |
 
 Уникальные правила: одна `planned`-запись на (`planned_date`, `slot`); пара (`recipe_id`, `product_id`) и (`group_id`, `product_id`) уникальна только для живых продуктов.
 

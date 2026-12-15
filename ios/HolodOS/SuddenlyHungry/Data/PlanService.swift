@@ -179,18 +179,6 @@ struct PlanService: Sendable {
         }
     }
 
-    /// «Продлить на день»: день появляется в плане у обоих телефонов, даже пустой.
-    func addDay(_ day: DayKey) async throws {
-        do {
-            try await client
-                .from("plan_days")
-                .upsert(DayPayload(day: day.value), onConflict: "day", ignoreDuplicates: true)
-                .execute()
-        } catch {
-            throw RecipeServiceError.wrap(error)
-        }
-    }
-
     /// Поток «что-то поменялось» по плану и продуктам — с любого телефона.
     func changes() -> AsyncStream<Void> {
         AsyncStream { continuation in
@@ -297,10 +285,6 @@ private struct CookedParams: Encodable {
     enum CodingKeys: String, CodingKey {
         case entryId = "p_entry_id"
     }
-}
-
-private struct DayPayload: Encodable {
-    let day: String
 }
 
 private struct EveningPayload: Encodable {
