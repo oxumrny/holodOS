@@ -16,6 +16,8 @@ struct Product: Identifiable, Codable, Equatable, Sendable {
     let isBase: Bool
     let createdAt: Date
     let finishedAt: Date?
+    /// «До завтра»: до этого момента продукт спрятан из покупок. Прошло — снова виден.
+    let snoozedUntil: Date?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -27,6 +29,7 @@ struct Product: Identifiable, Codable, Equatable, Sendable {
         case isBase = "is_base"
         case createdAt = "created_at"
         case finishedAt = "finished_at"
+        case snoozedUntil = "snoozed_until"
     }
 
     init(from decoder: Decoder) throws {
@@ -40,6 +43,46 @@ struct Product: Identifiable, Codable, Equatable, Sendable {
         isBase = try container.decodeIfPresent(Bool.self, forKey: .isBase) ?? false
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         finishedAt = try container.decodeIfPresent(Date.self, forKey: .finishedAt)
+        // Колонки может ещё не быть в базе — тогда продукт просто не отложен.
+        snoozedUntil = try container.decodeIfPresent(Date.self, forKey: .snoozedUntil)
+    }
+
+    init(
+        id: UUID,
+        name: String,
+        status: ProductStatus,
+        category: String = "прочее",
+        isFavorite: Bool = false,
+        isPaused: Bool = false,
+        isBase: Bool = false,
+        createdAt: Date = Date(),
+        finishedAt: Date? = nil,
+        snoozedUntil: Date? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.status = status
+        self.category = category
+        self.isFavorite = isFavorite
+        self.isPaused = isPaused
+        self.isBase = isBase
+        self.createdAt = createdAt
+        self.finishedAt = finishedAt
+        self.snoozedUntil = snoozedUntil
+    }
+
+    func with(snoozedUntil: Date?) -> Product {
+        Product(
+            id: id, name: name, status: status, category: category,
+            isFavorite: isFavorite, isPaused: isPaused, isBase: isBase,
+            createdAt: createdAt, finishedAt: finishedAt, snoozedUntil: snoozedUntil
+        )
+    }
+
+    /// Отложен «до завтра» и утро ещё не наступило.
+    func isSnoozed(at now: Date = Date()) -> Bool {
+        guard let snoozedUntil else { return false }
+        return snoozedUntil > now
     }
 
     var isVisibleInMainList: Bool { !isPaused }
@@ -51,6 +94,19 @@ struct Product: Identifiable, Codable, Equatable, Sendable {
 extension Array where Element == Product {
     func visibleInMainList() -> [Product] { filter(\.isVisibleInMainList) }
     func pausedOnly() -> [Product] { filter(\.isPaused) }
+}
+
+/// Когда возвращается продукт, отложенный «до завтра».
+enum SnoozeMorning {
+    static let hour = 5
+
+    /// 05:00 следующего календарного дня. Отложенное ночью (в 01:00) возвращается
+    /// не через пару часов, а утром следующего дня.
+    static func next(after now: Date, calendar: Calendar = .current) -> Date {
+        let today = calendar.startOfDay(for: now)
+        let morningDay = calendar.date(byAdding: .day, value: 1, to: today) ?? now
+        return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: morningDay) ?? morningDay
+    }
 }
 
 enum CategoryOrder {

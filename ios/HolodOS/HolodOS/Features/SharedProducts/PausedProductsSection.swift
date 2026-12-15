@@ -70,3 +70,49 @@ struct PausedProductsSection: View {
         }
     }
 }
+
+/// «Завтра утром»: отложенные «до завтра». Утром возвращаются в покупки сами.
+struct SnoozedProductsSection: View {
+    let products: [Product]
+    let note: (Product) -> String?
+    let onReturn: (Product) -> Void
+
+    @State private var isExpanded = false
+
+    var body: some View {
+        if !products.isEmpty {
+            Section {
+                if isExpanded {
+                    ForEach(products) { product in
+                        ProductRowView(product: product, note: note(product))
+                            .foregroundStyle(.secondary)
+                            .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                                Button {
+                                    onReturn(product)
+                                } label: {
+                                    Label("Вернуть", systemImage: "arrow.uturn.backward")
+                                }
+                                .tint(.blue)
+                            }
+                            .accessibilityAction(named: "Вернуть в покупки") {
+                                onReturn(product)
+                            }
+                    }
+                }
+            } header: {
+                CollapsibleSectionHeader(
+                    title: "Завтра утром (\(products.count))",
+                    isExpanded: isExpanded
+                ) {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        isExpanded.toggle()
+                    }
+                }
+            } footer: {
+                if isExpanded {
+                    Text("Вернутся в покупки сами утром.")
+                }
+            }
+        }
+    }
+}

@@ -17,6 +17,12 @@
 | 4.1 | `migrate-hungry-needs.sql` | view `product_needs_v` | 29.11.2026 | `check-hungry-needs.sql` (2 OK) |
 | 5.1 | `migrate-hungry-today.sql` | утренняя карточка, «приготовлено по умолчанию» | 29.11.2026 | `check-hungry-today.sql` (3 OK) |
 
+## Ждёт запуска
+
+| Порядок | Файл | Что | Применено | Проверка |
+|---------|------|-----|-----------|----------|
+| 6.1 | `migrate-product-snooze.sql` | `products.snoozed_until` — «До завтра» в покупках | ещё нет | `check-product-snooze.sql` (3 OK) |
+
 ## Не запускать
 
 - `migrate-recipes-fix-null-product-id.sql` — чинит таблицу `recipe_ingredients`, которой в базе больше нет.

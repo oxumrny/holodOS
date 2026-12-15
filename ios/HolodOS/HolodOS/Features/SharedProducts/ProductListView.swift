@@ -8,6 +8,8 @@ struct ProductListView: View {
     let emptyDescription: String
     let swipeActionTitle: String
     var allowsPause: Bool = false
+    /// «До завтра» в долгом нажатии и секция «Завтра утром». Только в покупках.
+    var allowsSnooze: Bool = false
     var sectionsExpandedByDefault: Bool = true
     var showsShoppingProgress: Bool = false
 
@@ -19,7 +21,10 @@ struct ProductListView: View {
     @State private var alertMessage: String?
     @State private var isShowingErrorAlert = false
     @State private var collapsedSectionIDs: Set<String> = []
+    /// Последний отложенный «до завтра» — для подсказки «Отменить».
+    @State private var undoProduct: Product?
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     private var products: [Product] {
         store.products(for: status)
@@ -58,8 +63,17 @@ struct ProductListView: View {
             && !store.visiblePausedProducts.isEmpty
     }
 
+    private var hasSnoozedSection: Bool {
+        allowsSnooze && searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !store.snoozedShopping.isEmpty
+    }
+
+    private var hasExtraSections: Bool {
+        hasPausedSection || hasSnoozedSection
+    }
+
     private var isEmpty: Bool {
-        !isLoading && errorMessage == nil && products.isEmpty && !hasPausedSection
+        !isLoading && errorMessage == nil && products.isEmpty && !hasExtraSections
     }
 
     private var hasNoSearchResults: Bool {
@@ -72,15 +86,15 @@ struct ProductListView: View {
     }
 
     private var showsList: Bool {
-        !products.isEmpty || hasPausedSection
+        !products.isEmpty || hasExtraSections
     }
 
     var body: some View {
         Group {
-            if isLoading && products.isEmpty && !hasPausedSection {
+            if isLoading && products.isEmpty && !hasExtraSections {
                 ProgressView("Загрузка…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let errorMessage, products.isEmpty && !hasPausedSection {
+            } else if let errorMessage, products.isEmpty && !hasExtraSections {
                 ContentUnavailableView {
                     Label("Не удалось загрузить", systemImage: "exclamationmark.triangle")
                 } description: {
@@ -125,6 +139,27 @@ struct ProductListView: View {
                     .accessibilityValue("\(Int(store.shoppingProgressFraction * 100)) процентов")
                     .animation(.easeInOut(duration: 0.25), value: store.shoppingProgressFraction)
             }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let undoProduct {
+                SnoozeUndoBanner(productName: undoProduct.name) {
+                    self.undoProduct = nil
+                    Task { await unsnooze(undoProduct) }
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: undoProduct?.id)
+        .task(id: undoProduct?.id) {
+            guard undoProduct != nil else { return }
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            undoProduct = nil
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { store.tick() }
         }
         .sheet(isPresented: $isShowingAddSheet) {
             AddProductSheet(listTitle: title, productName: $newProductName) {
@@ -186,6 +221,15 @@ struct ProductListView: View {
                 }
             }
 
+            if hasSnoozedSection {
+                SnoozedProductsSection(
+                    products: store.snoozedShopping,
+                    note: { store.need(for: $0)?.label }
+                ) { product in
+                    Task { await unsnooze(product) }
+                }
+            }
+
             if hasPausedSection {
                 PausedProductsSection(products: store.visiblePausedProducts) { product in
                     Task { await resume(product) }
@@ -228,6 +272,12 @@ struct ProductListView: View {
                 .tint(swipeTint)
             }
             .contextMenu {
+                if allowsSnooze {
+                    Button("До завтра", systemImage: "moon") {
+                        Task { await snooze(product) }
+                    }
+                    .accessibilityLabel("Отложить до завтрашнего утра")
+                }
                 if allowsPause {
                     Button("Отложить", systemImage: "pause.circle") {
                         Task { await pause(product) }
@@ -274,6 +324,26 @@ struct ProductListView: View {
         }
     }
 
+    private func snooze(_ product: Product) async {
+        undoProduct = product
+        do {
+            try await store.snoozeProduct(product)
+        } catch {
+            undoProduct = nil
+            alertMessage = error.localizedDescription
+            isShowingErrorAlert = true
+        }
+    }
+
+    private func unsnooze(_ product: Product) async {
+        do {
+            try await store.unsnoozeProduct(product)
+        } catch {
+            alertMessage = error.localizedDescription
+            isShowingErrorAlert = true
+        }
+    }
+
     private func resume(_ product: Product) async {
         do {
             try await store.resumeProduct(product)
@@ -281,5 +351,30 @@ struct ProductListView: View {
             alertMessage = error.localizedDescription
             isShowingErrorAlert = true
         }
+    }
+}
+
+/// «Отложено до утра · Отменить» — несколько секунд после «До завтра».
+private struct SnoozeUndoBanner: View {
+    let productName: String
+    let onUndo: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "moon")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text("«\(productName)» — до утра")
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            Button("Отменить", action: onUndo)
+                .fontWeight(.semibold)
+        }
+        .font(.subheadline)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(.regularMaterial, in: Capsule())
+        .accessibilityElement(children: .combine)
+        .accessibilityAction(named: "Отменить") { onUndo() }
     }
 }
