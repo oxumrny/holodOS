@@ -7,7 +7,28 @@
 | holodOS | `HolodOS` | `com.xenbi.holodos.app` |
 | Suddenly Hungry | `SuddenlyHungry` | `com.xenbi.suddenlyhungry.app` |
 
-## Шаги
+## Скриптом (основной способ)
+
+```bash
+scripts/testflight.sh HolodOS          # или SuddenlyHungry, или both
+```
+
+Или в чате с Claude — `/release` (скилл `.claude/skills/release/`): проверит миграции, предложит, какие приложения выпускать, и спросит перед загрузкой.
+
+Что делает скрипт:
+
+1. Проверяет: ветка `main`, нет незакоммиченных изменений, `main` совпадает с GitHub, есть `Secrets.xcconfig`.
+2. Ставит номер сборки `ГГГГММДД.ЧЧММ` (например `20261215.2130`) — только в сборку, `project.pbxproj` не меняется. Версия `1.0` прежняя.
+3. `xcodebuild archive` с автоматической подписью → `xcodebuild -exportArchive` с загрузкой в App Store Connect.
+4. Ставит git-метку `release/holodos-<номер>` / `release/suddenlyhungry-<номер>` и отправляет её на GitHub — по ней видно, что менялось с прошлого выпуска.
+
+Архивы и логи — в `build/release/` (в git не попадает).
+
+`scripts/testflight.sh both --archive-only` — собрать и подписать без загрузки, из любой ветки. Для проверки, что подпись работает.
+
+**Вход в App Store Connect.** По умолчанию — аккаунт из Xcode → Settings → Accounts. Если не подходит — ключ App Store Connect API: файл `AuthKey_<ID>.p8` в `~/.appstoreconnect/` и рядом `release.env` с `ASC_KEY_ID=…` и `ASC_ISSUER_ID=…`. Вне репозитория, Claude их не открывает.
+
+## Вручную в Xcode (запасной способ)
 
 1. **Открыть проект.**
    ```bash
@@ -22,7 +43,7 @@
 
 ## Номер сборки
 
-Каждая загрузка требует нового номера. Если Xcode говорит, что такой уже есть: target → вкладка **General** → **Build**, увеличить на единицу.
+Каждая загрузка требует нового номера. Скрипт берёт дату и время, поэтому номер всегда новый. Вручную: если Xcode говорит, что такой уже есть, target → вкладка **General** → **Build**, поставить больше последнего (после выпусков скриптом — больше `ГГГГММДД.ЧЧММ` последней сборки).
 
 ## Что выпускать
 

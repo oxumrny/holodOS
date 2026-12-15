@@ -11,3 +11,6 @@ ios/HolodOS/Configs/Secrets.xcconfig
 **/*.xcuserstate
 **/xcuserdata/
 .vercel-cli-cache/
+
+# Сборки для TestFlight (scripts/testflight.sh)
+build/

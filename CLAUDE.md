@@ -36,6 +36,7 @@
 | Suddenly Hungry iOS | `ios/HolodOS/SuddenlyHungry/` (папка синхронизируется с Xcode сама) |
 | Общий код | `HolodOS/Data/Product.swift`, `SupabaseClient.swift`, `CategoryDetector.swift` входят в оба таргета |
 | Миграции и проверки | `supabase/` |
+| Выпуск в TestFlight | `scripts/testflight.sh`, скилл `/release` — [release.md](docs/process/release.md) |
 | Веб (заморожен) | `src/` |
 
 Секреты — `ios/HolodOS/Configs/Secrets.xcconfig`, в git не попадают. Их содержимое не выводить и не пересылать.
