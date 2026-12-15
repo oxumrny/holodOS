@@ -14,6 +14,9 @@ final class ProductsStore {
     /// Почему продукт нужно купить: для рациона или для запаса. Ключ — id продукта.
     private(set) var needs: [UUID: ProductNeed] = [:]
     private var listenTask: Task<Void, Never>?
+    /// Текущее время для «до завтра». Обновляется при загрузке, возврате в приложение и утром по таймеру.
+    private(set) var now = Date()
+    private var wakeTask: Task<Void, Never>?
     private(set) var isLoadingFridge = false
     private(set) var isLoadingShopping = false
     private(set) var fridgeError: String?
@@ -30,7 +33,44 @@ final class ProductsStore {
     }
 
     func products(for status: ProductStatus) -> [Product] {
-        status == .active ? fridgeProducts : shoppingWithNeeds
+        status == .active ? fridgeProducts : visibleShopping
+    }
+
+    /// Покупки без отложенных «до завтра».
+    var visibleShopping: [Product] {
+        shoppingWithNeeds.filter { !$0.isSnoozed(at: now) }
+    }
+
+    /// «Завтра утром»: отложенные до завтра, по алфавиту.
+    var snoozedShopping: [Product] {
+        shoppingWithNeeds.filter { $0.isSnoozed(at: now) }.sorted { $0.name < $1.name }
+    }
+
+    /// Пересчитать «до завтра»: утро наступило — продукты возвращаются сами, без отметок.
+    func tick() {
+        let current = Date()
+        let changed = shoppingWithNeeds.contains { $0.isSnoozed(at: now) != $0.isSnoozed(at: current) }
+        if changed {
+            withAnimation(.easeInOut(duration: 0.32)) { now = current }
+        } else {
+            now = current
+        }
+        scheduleWake()
+    }
+
+    /// Таймер на ближайшее утро, если приложение открыто в этот момент.
+    private func scheduleWake() {
+        wakeTask?.cancel()
+        guard let next = shoppingWithNeeds.compactMap(\.snoozedUntil).filter({ $0 > now }).min() else {
+            wakeTask = nil
+            return
+        }
+        wakeTask = Task { [weak self] in
+            let delay = max(next.timeIntervalSinceNow, 0) + 1
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            self?.tick()
+        }
     }
 
     /// Покупки плюс отложенные продукты, которые нужны блюдам из плана или запасу.
@@ -80,7 +120,7 @@ final class ProductsStore {
     }
 
     var shoppingProgressFraction: Double {
-        ShoppingProgressStorage.fraction(remaining: shoppingProducts.count)
+        ShoppingProgressStorage.fraction(remaining: shoppingProducts.filter { !$0.isSnoozed(at: now) }.count)
     }
 
     private func syncShoppingProgressSession() {
@@ -101,6 +141,7 @@ final class ProductsStore {
             setError(error.localizedDescription, for: status)
             setProducts([], for: status)
         }
+        tick()
 
         setLoading(false, for: status)
     }
@@ -116,6 +157,7 @@ final class ProductsStore {
         } catch {
             setError(error.localizedDescription, for: status)
         }
+        tick()
     }
 
     func refreshAll() async {
@@ -124,6 +166,7 @@ final class ProductsStore {
         async let paused: Void = loadPaused()
         async let needs: Void = loadNeeds()
         _ = await (fridge, shopping, paused, needs)
+        tick()
     }
 
     func addProduct(name: String, to status: ProductStatus) async throws {
@@ -146,7 +189,7 @@ final class ProductsStore {
         shoppingCompletedToday = next
 
         do {
-            try await service.restoreProduct(id: product.id)
+            try await service.restoreProduct(id: product.id, clearsSnooze: product.snoozedUntil != nil)
             await refreshAll()
         } catch {
             withAnimation(.easeInOut(duration: 0.25)) {
@@ -167,7 +210,7 @@ final class ProductsStore {
         playSuccessHaptic()
 
         do {
-            try await service.markAsFinished(id: product.id)
+            try await service.markAsFinished(id: product.id, clearsSnooze: product.snoozedUntil != nil)
             await refreshAll()
         } catch {
             withAnimation(.easeInOut(duration: 0.25)) {
@@ -192,7 +235,7 @@ final class ProductsStore {
         playSuccessHaptic()
 
         do {
-            try await service.pauseProduct(id: product.id)
+            try await service.pauseProduct(id: product.id, clearsSnooze: product.snoozedUntil != nil)
             await refreshAll()
         } catch {
             withAnimation(.easeInOut(duration: 0.25)) {
@@ -212,10 +255,43 @@ final class ProductsStore {
         playSuccessHaptic()
 
         do {
-            try await service.resumeProduct(id: product.id)
+            try await service.resumeProduct(id: product.id, clearsSnooze: product.snoozedUntil != nil)
             await refreshAll()
         } catch {
             withAnimation(.easeInOut(duration: 0.25)) {
+                pausedProducts = previousPaused
+            }
+            throw error
+        }
+    }
+
+    /// «До завтра»: спрятать из покупок до утра следующего дня.
+    func snoozeProduct(_ product: Product) async throws {
+        try await setSnooze(product, until: SnoozeMorning.next(after: Date()))
+    }
+
+    /// «Вернуть» из «Завтра утром» или «Отменить» в подсказке.
+    func unsnoozeProduct(_ product: Product) async throws {
+        try await setSnooze(product, until: nil)
+    }
+
+    private func setSnooze(_ product: Product, until: Date?) async throws {
+        let previousShopping = shoppingProducts
+        let previousPaused = pausedProducts
+
+        now = Date()
+        withAnimation(.easeInOut(duration: 0.32)) {
+            shoppingProducts = shoppingProducts.map { $0.id == product.id ? $0.with(snoozedUntil: until) : $0 }
+            pausedProducts = pausedProducts.map { $0.id == product.id ? $0.with(snoozedUntil: until) : $0 }
+        }
+        playSuccessHaptic()
+
+        do {
+            try await service.setSnooze(id: product.id, until: until)
+            await refreshAll()
+        } catch {
+            withAnimation(.easeInOut(duration: 0.25)) {
+                shoppingProducts = previousShopping
                 pausedProducts = previousPaused
             }
             throw error

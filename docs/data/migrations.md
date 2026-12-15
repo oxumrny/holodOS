@@ -16,6 +16,7 @@
 | 3.1 | `migrate-hungry-suggest.sql` | `plan_meals` | 29.11.2026 | `check-hungry-suggest.sql` (2 OK) |
 | 4.1 | `migrate-hungry-needs.sql` | view `product_needs_v` | 29.11.2026 | `check-hungry-needs.sql` (2 OK) |
 | 5.1 | `migrate-hungry-today.sql` | утренняя карточка, «приготовлено по умолчанию» | 29.11.2026 | `check-hungry-today.sql` (3 OK) |
+| 6.1 | `migrate-product-snooze.sql` | `products.snoozed_until` — «До завтра» в покупках | 15.12.2026 | `check-product-snooze.sql` (3 OK) |
 
 ## Не запускать
 

@@ -118,11 +118,14 @@ struct ProductService: Sendable {
         }
     }
 
-    func markAsFinished(id: UUID) async throws {
+    /// `clearsSnooze` — снять «до завтра». Передаём только для отложенного продукта,
+    /// чтобы до миграции `snoozed_until` запросы шли без этой колонки.
+    func markAsFinished(id: UUID, clearsSnooze: Bool = false) async throws {
         let payload = StatusUpdatePayload(
             status: ProductStatus.finished.rawValue,
             finishedAt: ISO8601DateFormatter.supabase.string(from: Date()),
-            isPaused: false
+            isPaused: false,
+            clearsSnooze: clearsSnooze
         )
 
         do {
@@ -136,11 +139,12 @@ struct ProductService: Sendable {
         }
     }
 
-    func restoreProduct(id: UUID) async throws {
+    func restoreProduct(id: UUID, clearsSnooze: Bool = false) async throws {
         let payload = RestorePayload(
             status: ProductStatus.active.rawValue,
             finishedAt: nil,
-            isPaused: false
+            isPaused: false,
+            clearsSnooze: clearsSnooze
         )
 
         do {
@@ -154,11 +158,11 @@ struct ProductService: Sendable {
         }
     }
 
-    func pauseProduct(id: UUID) async throws {
+    func pauseProduct(id: UUID, clearsSnooze: Bool = false) async throws {
         do {
             try await client
                 .from("products")
-                .update(PausePayload(isPaused: true))
+                .update(PausePayload(isPaused: true, clearsSnooze: clearsSnooze))
                 .eq("id", value: id.uuidString)
                 .execute()
         } catch {
@@ -166,11 +170,24 @@ struct ProductService: Sendable {
         }
     }
 
-    func resumeProduct(id: UUID) async throws {
+    func resumeProduct(id: UUID, clearsSnooze: Bool = false) async throws {
         do {
             try await client
                 .from("products")
-                .update(PausePayload(isPaused: false))
+                .update(PausePayload(isPaused: false, clearsSnooze: clearsSnooze))
+                .eq("id", value: id.uuidString)
+                .execute()
+        } catch {
+            throw ProductServiceError.message(error.localizedDescription)
+        }
+    }
+
+    /// «До завтра»: `until` — утро, когда продукт вернётся; `nil` — вернуть сейчас.
+    func setSnooze(id: UUID, until: Date?) async throws {
+        do {
+            try await client
+                .from("products")
+                .update(SnoozePayload(snoozedUntil: until.map { ISO8601DateFormatter.supabase.string(from: $0) }))
                 .eq("id", value: id.uuidString)
                 .execute()
         } catch {
@@ -211,11 +228,21 @@ private struct StatusUpdatePayload: Encodable {
     let status: String
     let finishedAt: String
     let isPaused: Bool
+    let clearsSnooze: Bool
 
     enum CodingKeys: String, CodingKey {
         case status
         case finishedAt = "finished_at"
         case isPaused = "is_paused"
+        case snoozedUntil = "snoozed_until"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(status, forKey: .status)
+        try container.encode(finishedAt, forKey: .finishedAt)
+        try container.encode(isPaused, forKey: .isPaused)
+        if clearsSnooze { try container.encodeNil(forKey: .snoozedUntil) }
     }
 }
 
@@ -223,11 +250,13 @@ private struct RestorePayload: Encodable {
     let status: String
     let finishedAt: String?
     let isPaused: Bool
+    let clearsSnooze: Bool
 
     enum CodingKeys: String, CodingKey {
         case status
         case finishedAt = "finished_at"
         case isPaused = "is_paused"
+        case snoozedUntil = "snoozed_until"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -235,14 +264,40 @@ private struct RestorePayload: Encodable {
         try container.encode(status, forKey: .status)
         try container.encodeNil(forKey: .finishedAt)
         try container.encode(isPaused, forKey: .isPaused)
+        if clearsSnooze { try container.encodeNil(forKey: .snoozedUntil) }
     }
 }
 
 private struct PausePayload: Encodable {
     let isPaused: Bool
+    let clearsSnooze: Bool
 
     enum CodingKeys: String, CodingKey {
         case isPaused = "is_paused"
+        case snoozedUntil = "snoozed_until"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(isPaused, forKey: .isPaused)
+        if clearsSnooze { try container.encodeNil(forKey: .snoozedUntil) }
+    }
+}
+
+private struct SnoozePayload: Encodable {
+    let snoozedUntil: String?
+
+    enum CodingKeys: String, CodingKey {
+        case snoozedUntil = "snoozed_until"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        if let snoozedUntil {
+            try container.encode(snoozedUntil, forKey: .snoozedUntil)
+        } else {
+            try container.encodeNil(forKey: .snoozedUntil)
+        }
     }
 }
 

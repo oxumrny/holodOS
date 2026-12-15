@@ -12,6 +12,7 @@ struct ShoppingListView: View {
             emptyDescription: "Нажмите +, чтобы добавить продукт.",
             swipeActionTitle: "Куплено",
             allowsPause: true,
+            allowsSnooze: true,
             sectionsExpandedByDefault: false,
             showsShoppingProgress: true,
             store: store
