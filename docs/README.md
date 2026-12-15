@@ -50,4 +50,4 @@
 | [data/schema.md](data/schema.md) | Таблицы, view, функции базы и какая фича их использует |
 | [data/migrations.md](data/migrations.md) | Порядок миграций, что и когда применено к живой базе |
 | [process/workflow.md](process/workflow.md) | Ветки, PR, миграции, проверка на живой базе |
-| [process/release.md](process/release.md) | Выпуск в TestFlight по шагам |
+| [process/release.md](process/release.md) | Выпуск в TestFlight: `scripts/testflight.sh`, `/release`, вручную |
