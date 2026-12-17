@@ -34,6 +34,8 @@ struct PausedProductRowView: View {
 
 struct PausedProductsSection: View {
     let products: [Product]
+    /// Нажатие на строку — лист «Продукт».
+    let onOpen: (Product) -> Void
     let onResume: (Product) -> Void
 
     @State private var isExpanded = false
@@ -44,6 +46,10 @@ struct PausedProductsSection: View {
                 if isExpanded {
                     ForEach(products) { product in
                         PausedProductRowView(product: product)
+                            .contentShape(Rectangle())
+                            .onTapGesture { onOpen(product) }
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityHint("Открыть продукт")
                             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                                 Button {
                                     onResume(product)
@@ -75,6 +81,8 @@ struct PausedProductsSection: View {
 struct SnoozedProductsSection: View {
     let products: [Product]
     let note: (Product) -> String?
+    /// Нажатие на строку — лист «Продукт».
+    let onOpen: (Product) -> Void
     let onReturn: (Product) -> Void
 
     @State private var isExpanded = false
@@ -86,6 +94,9 @@ struct SnoozedProductsSection: View {
                     ForEach(products) { product in
                         ProductRowView(product: product, note: note(product))
                             .foregroundStyle(.secondary)
+                            .onTapGesture { onOpen(product) }
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityHint("Открыть продукт")
                             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                                 Button {
                                     onReturn(product)

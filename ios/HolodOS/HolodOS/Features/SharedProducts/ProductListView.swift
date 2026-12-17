@@ -23,6 +23,8 @@ struct ProductListView: View {
     @State private var collapsedSectionIDs: Set<String> = []
     /// Последний отложенный «до завтра» — для подсказки «Отменить».
     @State private var undoProduct: Product?
+    /// Продукт, открытый в листе «Продукт».
+    @State private var editingProduct: Product?
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
 
@@ -167,6 +169,9 @@ struct ProductListView: View {
                 newProductName = ""
             }
         }
+        .sheet(item: $editingProduct) { product in
+            ProductEditSheet(product: product, store: store)
+        }
         .alert("Ошибка", isPresented: $isShowingErrorAlert, presenting: alertMessage) { _ in
             Button("OK", role: .cancel) {}
         } message: { message in
@@ -224,14 +229,18 @@ struct ProductListView: View {
             if hasSnoozedSection {
                 SnoozedProductsSection(
                     products: store.snoozedShopping,
-                    note: { store.need(for: $0)?.label }
+                    note: { store.need(for: $0)?.label },
+                    onOpen: { editingProduct = $0 }
                 ) { product in
                     Task { await unsnooze(product) }
                 }
             }
 
             if hasPausedSection {
-                PausedProductsSection(products: store.visiblePausedProducts) { product in
+                PausedProductsSection(
+                    products: store.visiblePausedProducts,
+                    onOpen: { editingProduct = $0 }
+                ) { product in
                     Task { await resume(product) }
                 }
             }
@@ -263,6 +272,9 @@ struct ProductListView: View {
     @ViewBuilder
     private func productRow(_ product: Product) -> some View {
         ProductRowView(product: product, note: store.need(for: product)?.label)
+            .onTapGesture { editingProduct = product }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Открыть продукт")
             .swipeActions(edge: swipeEdge, allowsFullSwipe: true) {
                 Button {
                     Task { await performSwipe(for: product) }

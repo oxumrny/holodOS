@@ -27,8 +27,8 @@
 | Suddenly Hungry | [План](pages/hungry-plan.md) | очередь плана, подбор, покупки для рациона, синхронизация |
 | Suddenly Hungry | [Рецепты](pages/hungry-recipes.md) | статус рецепта; список, карточка блюда, редактор |
 | Suddenly Hungry | [Основы](pages/hungry-bases.md) | подбор (правило одной основы) |
-| holodOS | [Покупки](pages/holodos-shopping.md) | покупки для рациона, пауза, синхронизация |
-| holodOS | [Холодос](pages/holodos-fridge.md) | пауза, синхронизация |
+| holodOS | [Покупки](pages/holodos-shopping.md) | покупки для рациона, пауза, лист «Продукт», синхронизация |
+| holodOS | [Холодос](pages/holodos-fridge.md) | пауза, лист «Продукт», синхронизация |
 | Веб | [Веб-приложение](pages/web.md) | заморожен; старое описание экранов веба |
 
 ### Фичи
@@ -41,6 +41,7 @@
 | [Покупки для рациона](features/shopping-needs.md) — «для рациона», «для запаса» | Покупки holodOS, План |
 | [Утренняя карточка](features/morning-card.md) — «вчерашний ужин получился?» | Сегодня |
 | [Пауза](features/pause.md) — «отложить» продукт | Покупки, Холодос, статусы рецептов |
+| [Лист «Продукт»](features/product-sheet.md) — название, категория, удаление | Покупки, Холодос |
 | [Синхронизация и ссылки](features/sync.md) — realtime, `holodos://`, `suddenlyhungry://` | оба приложения |
 
 ### Данные и процесс

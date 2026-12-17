@@ -1,6 +1,6 @@
 # holodOS → Холодос
 
-**Фичи на странице:** [пауза](../features/pause.md), [синхронизация](../features/sync.md).
+**Фичи на странице:** [пауза](../features/pause.md), [лист «Продукт»](../features/product-sheet.md), [синхронизация](../features/sync.md).
 
 ## Зачем
 
@@ -16,6 +16,7 @@
 
 | Как | Что |
 |-----|-----|
+| Нажатие на продукт | лист «Продукт»: название, категория, удаление |
 | Свайп влево «Закончилось» (оранжевый) | продукт в покупки, пауза снимается |
 | Долгое нажатие → «Отложить» | в «Отложено» |
 | «+» | добавить продукт в холодос |
@@ -23,7 +24,7 @@
 
 ## Где в коде
 
-`HolodOS/Features/Fridge/FridgeListView.swift` + общий `ProductListView` и `ProductsStore`.
+`HolodOS/Features/Fridge/FridgeListView.swift` + общий `ProductListView` и `ProductsStore`; лист — `ProductEditSheet.swift`.
 
 ## Данные
 

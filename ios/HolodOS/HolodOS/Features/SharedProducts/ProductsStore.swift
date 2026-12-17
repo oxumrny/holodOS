@@ -85,6 +85,14 @@ final class ProductsStore {
         pausedProducts.filter { needs[$0.id] == nil }
     }
 
+    /// Категории для листа «Продукт»: восемь основных в порядке покупок,
+    /// дальше по алфавиту те, что уже есть у продуктов (например, заведённые на вебе).
+    var knownCategories: [String] {
+        ProductCategories.list(
+            existing: (fridgeProducts + shoppingProducts + pausedProducts).map(\.category)
+        )
+    }
+
     func need(for product: Product) -> ProductNeed? {
         needs[product.id]
     }
@@ -259,6 +267,41 @@ final class ProductsStore {
             await refreshAll()
         } catch {
             withAnimation(.easeInOut(duration: 0.25)) {
+                pausedProducts = previousPaused
+            }
+            throw error
+        }
+    }
+
+    /// Лист «Продукт»: сохранить название и категорию.
+    func updateProduct(_ product: Product, name: String, category: String) async throws {
+        try await service.updateProduct(id: product.id, name: name, category: category)
+        await refreshAll()
+    }
+
+    func recipeUsageCount(for product: Product) async -> Int? {
+        await service.recipeUsageCount(productId: product.id)
+    }
+
+    /// Удалить навсегда: продукт пропадает из всех списков.
+    func deleteProduct(_ product: Product) async throws {
+        let previousFridge = fridgeProducts
+        let previousShopping = shoppingProducts
+        let previousPaused = pausedProducts
+
+        withAnimation(.easeInOut(duration: 0.32)) {
+            fridgeProducts.removeAll { $0.id == product.id }
+            shoppingProducts.removeAll { $0.id == product.id }
+            pausedProducts.removeAll { $0.id == product.id }
+        }
+
+        do {
+            try await service.deleteProduct(id: product.id)
+            await refreshAll()
+        } catch {
+            withAnimation(.easeInOut(duration: 0.25)) {
+                fridgeProducts = previousFridge
+                shoppingProducts = previousShopping
                 pausedProducts = previousPaused
             }
             throw error

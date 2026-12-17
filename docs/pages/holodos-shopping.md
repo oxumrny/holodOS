@@ -1,6 +1,6 @@
 # holodOS → Покупки
 
-**Фичи на странице:** [покупки для рациона](../features/shopping-needs.md), [пауза и «до завтра»](../features/pause.md), [синхронизация](../features/sync.md).
+**Фичи на странице:** [покупки для рациона](../features/shopping-needs.md), [пауза и «до завтра»](../features/pause.md), [лист «Продукт»](../features/product-sheet.md), [синхронизация](../features/sync.md).
 
 ## Зачем
 
@@ -18,6 +18,7 @@
 
 | Как | Что |
 |-----|-----|
+| Нажатие на продукт (в любой секции) | лист «Продукт»: название, категория, удаление |
 | Свайп вправо «Куплено» (зелёный) | продукт в холодос, пауза снимается, метка «для рациона» исчезает |
 | Долгое нажатие → «До завтра» | в «Завтра утром» до 05:00 следующего дня; внизу на 5 секунд «… — до утра · Отменить» |
 | В «Завтра утром» свайп вправо «Вернуть» | сразу обратно в покупки |
@@ -33,7 +34,7 @@
 
 - `HolodOS/Features/Shopping/ShoppingListView.swift` — настройки экрана.
 - `HolodOS/Features/SharedProducts/ProductListView.swift` — общий список (секции, «Для рациона», свайпы).
-- `ProductsStore.swift` (`visibleShopping`, `snoozedShopping`, `tick`), `ProductRowView.swift`, `PausedProductsSection.swift` (там же `SnoozedProductsSection`), `ProductGrouping.swift`, `AddProductSheet.swift`.
+- `ProductsStore.swift` (`visibleShopping`, `snoozedShopping`, `tick`), `ProductRowView.swift`, `PausedProductsSection.swift` (там же `SnoozedProductsSection`), `ProductGrouping.swift`, `AddProductSheet.swift`, `ProductEditSheet.swift` (лист «Продукт»).
 - `HolodOS/Features/Shopping/ShoppingProgressTracker.swift` — счётчик за день.
 
 ## Данные
@@ -42,4 +43,4 @@
 
 ## Как проверить
 
-Просмотр — свободно. «Куплено», «До завтра», «Отложить», добавление пишут в живую базу — только с разрешения владельца.
+Просмотр — свободно. «Куплено», «До завтра», «Отложить», добавление, сохранение и удаление в листе «Продукт» пишут в живую базу — только с разрешения владельца.
