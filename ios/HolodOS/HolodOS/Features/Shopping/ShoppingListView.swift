@@ -13,7 +13,6 @@ struct ShoppingListView: View {
             swipeActionTitle: "Куплено",
             allowsPause: true,
             allowsSnooze: true,
-            sectionsExpandedByDefault: false,
             showsShoppingProgress: true,
             store: store
         )

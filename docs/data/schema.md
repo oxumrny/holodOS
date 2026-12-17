@@ -6,7 +6,7 @@
 
 | Таблица | Ключевые колонки | Кто использует |
 |---------|------------------|----------------|
-| `products` | `name` (нижний регистр, уникально без учёта регистра), `status` (`active` / `finished`), `category`, `is_favorite`, `is_paused`, `is_base`, `created_at`, `finished_at`, `snoozed_until` | все; [пауза и «до завтра»](../features/pause.md), [подбор](../features/suggestion.md) (`is_base`) |
+| `products` | `name` (нижний регистр, уникально без учёта регистра), `status` (`active` / `finished`), `category`, `is_favorite`, `is_paused`, `is_base`, `created_at`, `finished_at`, `snoozed_until`, `low_since` | все; [пауза и «до завтра»](../features/pause.md), [«заканчивается»](../features/low-stock.md) (`low_since`), [подбор](../features/suggestion.md) (`is_base`) |
 | `stores` | `name`, `sort_order` | только веб |
 | `product_store_exclusions` | `product_id`, `store_id` — «в этом магазине не покупаю» | только веб |
 | `recipes` | `title`, `meal_types` (набор: breakfast / lunch / dinner / snack), `meal_type` (старое, для веба), `energy` (autopilot / normal / resource), `is_safe`, `instructions`, `cook_time_minutes`, `sort_order` | [статус рецепта](../features/recipe-status.md), [подбор](../features/suggestion.md) |

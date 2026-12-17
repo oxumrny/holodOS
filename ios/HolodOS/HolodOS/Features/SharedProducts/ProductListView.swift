@@ -21,8 +21,8 @@ struct ProductListView: View {
     @State private var alertMessage: String?
     @State private var isShowingErrorAlert = false
     @State private var collapsedSectionIDs: Set<String> = []
-    /// Последний отложенный «до завтра» — для подсказки «Отменить».
-    @State private var undoProduct: Product?
+    /// Последнее «До завтра» или «Почти» — для подсказки «Отменить».
+    @State private var undoItem: UndoItem?
     /// Продукт, открытый в листе «Продукт».
     @State private var editingProduct: Product?
     @Environment(\.openURL) private var openURL
@@ -143,23 +143,25 @@ struct ProductListView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let undoProduct {
-                SnoozeUndoBanner(productName: undoProduct.name) {
-                    self.undoProduct = nil
-                    Task { await unsnooze(undoProduct) }
+            if let undoItem {
+                UndoBanner(item: undoItem) {
+                    self.undoItem = nil
+                    Task { await undo(undoItem) }
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 8)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.easeInOut(duration: 0.25), value: undoProduct?.id)
-        .task(id: undoProduct?.id) {
-            guard undoProduct != nil else { return }
+        .animation(.easeInOut(duration: 0.25), value: undoItem)
+        .task(id: undoItem) {
+            guard undoItem != nil else { return }
             try? await Task.sleep(for: .seconds(5))
             guard !Task.isCancelled else { return }
-            undoProduct = nil
+            undoItem = nil
         }
+        // Таймер подсказки стоит, пока вкладка не видна, — не оставлять её висеть.
+        .onDisappear { undoItem = nil }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { store.tick() }
         }
@@ -229,7 +231,7 @@ struct ProductListView: View {
             if hasSnoozedSection {
                 SnoozedProductsSection(
                     products: store.snoozedShopping,
-                    note: { store.need(for: $0)?.label },
+                    note: { note(for: $0) },
                     onOpen: { editingProduct = $0 }
                 ) { product in
                     Task { await unsnooze(product) }
@@ -252,7 +254,7 @@ struct ProductListView: View {
         if sectionsExpandedByDefault {
             return !collapsedSectionIDs.contains(id)
         }
-        return store.shoppingExpandedSectionIDs.contains(id)
+        return store.fridgeExpandedSectionIDs.contains(id)
     }
 
     private func toggleSection(_ id: String) {
@@ -262,28 +264,46 @@ struct ProductListView: View {
             } else {
                 collapsedSectionIDs.insert(id)
             }
-        } else if store.shoppingExpandedSectionIDs.contains(id) {
-            store.shoppingExpandedSectionIDs.remove(id)
+        } else if store.fridgeExpandedSectionIDs.contains(id) {
+            store.fridgeExpandedSectionIDs.remove(id)
         } else {
-            store.shoppingExpandedSectionIDs.insert(id)
+            store.fridgeExpandedSectionIDs.insert(id)
         }
     }
 
     @ViewBuilder
     private func productRow(_ product: Product) -> some View {
-        ProductRowView(product: product, note: store.need(for: product)?.label)
+        ProductRowView(product: product, note: note(for: product))
             .onTapGesture { editingProduct = product }
             .accessibilityAddTraits(.isButton)
             .accessibilityHint("Открыть продукт")
             .swipeActions(edge: swipeEdge, allowsFullSwipe: true) {
+                // Первая кнопка — крайняя, её же включает свайп до конца.
                 Button {
                     Task { await performSwipe(for: product) }
                 } label: {
                     Label(swipeActionTitle, systemImage: swipeSystemImage)
                 }
                 .tint(swipeTint)
+
+                if allowsLowStock {
+                    Button {
+                        Task { await toggleLowStock(product) }
+                    } label: {
+                        Label(lowStockTitle(for: product), systemImage: lowStockImage(for: product))
+                    }
+                    .tint(.gray)
+                }
             }
             .contextMenu {
+                if allowsLowStock {
+                    Button(
+                        product.isLowStock ? "Ещё есть" : "Заканчивается",
+                        systemImage: lowStockImage(for: product)
+                    ) {
+                        Task { await toggleLowStock(product) }
+                    }
+                }
                 if allowsSnooze {
                     Button("До завтра", systemImage: "moon") {
                         Task { await snooze(product) }
@@ -300,6 +320,36 @@ struct ProductListView: View {
             .accessibilityAction(named: swipeActionTitle) {
                 Task { await performSwipe(for: product) }
             }
+            .accessibilityActions {
+                if allowsLowStock {
+                    Button(lowStockTitle(for: product)) {
+                        Task { await toggleLowStock(product) }
+                    }
+                }
+            }
+    }
+
+    /// «Почти» / «Ещё есть» — только в холодосе.
+    private var allowsLowStock: Bool {
+        status == .active
+    }
+
+    private func lowStockTitle(for product: Product) -> String {
+        product.isLowStock ? "Ещё есть" : "Почти"
+    }
+
+    private func lowStockImage(for product: Product) -> String {
+        product.isLowStock ? "arrow.uturn.backward" : "hourglass.bottomhalf.filled"
+    }
+
+    /// Подпись под названием: «для рациона · …», «заканчивается», «ещё есть дома».
+    private func note(for product: Product) -> String? {
+        var parts: [String] = []
+        if let label = store.need(for: product)?.label { parts.append(label) }
+        if product.isLowStock {
+            parts.append(status == .active ? "заканчивается" : "ещё есть дома")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private var swipeEdge: HorizontalEdge {
@@ -337,13 +387,43 @@ struct ProductListView: View {
     }
 
     private func snooze(_ product: Product) async {
-        undoProduct = product
+        undoItem = UndoItem(product: product, kind: .snooze)
         do {
             try await store.snoozeProduct(product)
         } catch {
-            undoProduct = nil
+            undoItem = nil
             alertMessage = error.localizedDescription
             isShowingErrorAlert = true
+        }
+    }
+
+    private func toggleLowStock(_ product: Product) async {
+        let marking = !product.isLowStock
+        if marking { undoItem = UndoItem(product: product, kind: .lowStock) }
+        do {
+            if marking {
+                try await store.markLowStock(product)
+            } else {
+                try await store.clearLowStock(product)
+            }
+        } catch {
+            if marking { undoItem = nil }
+            alertMessage = error.localizedDescription
+            isShowingErrorAlert = true
+        }
+    }
+
+    private func undo(_ item: UndoItem) async {
+        switch item.kind {
+        case .snooze:
+            await unsnooze(item.product)
+        case .lowStock:
+            do {
+                try await store.clearLowStock(item.product)
+            } catch {
+                alertMessage = error.localizedDescription
+                isShowingErrorAlert = true
+            }
         }
     }
 
@@ -366,18 +446,47 @@ struct ProductListView: View {
     }
 }
 
-/// «Отложено до утра · Отменить» — несколько секунд после «До завтра».
-private struct SnoozeUndoBanner: View {
-    let productName: String
+/// Что можно отменить в подсказке внизу.
+private struct UndoItem: Equatable {
+    enum Kind: Equatable {
+        case snooze
+        case lowStock
+    }
+
+    let product: Product
+    let kind: Kind
+}
+
+/// «… — до утра · Отменить» после «До завтра», «… — заканчивается · Отменить» после «Почти».
+private struct UndoBanner: View {
+    let item: UndoItem
     let onUndo: () -> Void
+
+    private var systemImage: String {
+        item.kind == .snooze ? "moon" : "hourglass.bottomhalf.filled"
+    }
+
+    /// Что случилось; не обрезается — обрезается только длинное название.
+    private var suffix: String {
+        switch item.kind {
+        case .snooze: return " — до утра"
+        case .lowStock: return " — заканчивается"
+        }
+    }
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "moon")
+            Image(systemName: systemImage)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            Text("«\(productName)» — до утра")
-                .lineLimit(1)
+            HStack(spacing: 0) {
+                Text("«\(item.product.name)»")
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Text(suffix)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
             Spacer(minLength: 0)
             Button("Отменить", action: onUndo)
                 .fontWeight(.semibold)
