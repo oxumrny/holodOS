@@ -18,6 +18,8 @@ struct Product: Identifiable, Codable, Equatable, Sendable {
     let finishedAt: Date?
     /// «До завтра»: до этого момента продукт спрятан из покупок. Прошло — снова виден.
     let snoozedUntil: Date?
+    /// «Заканчивается»: с какого момента отмечен. Продукт ещё дома, но виден и в покупках.
+    let lowSince: Date?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -30,6 +32,7 @@ struct Product: Identifiable, Codable, Equatable, Sendable {
         case createdAt = "created_at"
         case finishedAt = "finished_at"
         case snoozedUntil = "snoozed_until"
+        case lowSince = "low_since"
     }
 
     init(from decoder: Decoder) throws {
@@ -45,6 +48,7 @@ struct Product: Identifiable, Codable, Equatable, Sendable {
         finishedAt = try container.decodeIfPresent(Date.self, forKey: .finishedAt)
         // Колонки может ещё не быть в базе — тогда продукт просто не отложен.
         snoozedUntil = try container.decodeIfPresent(Date.self, forKey: .snoozedUntil)
+        lowSince = try container.decodeIfPresent(Date.self, forKey: .lowSince)
     }
 
     init(
@@ -57,7 +61,8 @@ struct Product: Identifiable, Codable, Equatable, Sendable {
         isBase: Bool = false,
         createdAt: Date = Date(),
         finishedAt: Date? = nil,
-        snoozedUntil: Date? = nil
+        snoozedUntil: Date? = nil,
+        lowSince: Date? = nil
     ) {
         self.id = id
         self.name = name
@@ -69,13 +74,24 @@ struct Product: Identifiable, Codable, Equatable, Sendable {
         self.createdAt = createdAt
         self.finishedAt = finishedAt
         self.snoozedUntil = snoozedUntil
+        self.lowSince = lowSince
     }
 
     func with(snoozedUntil: Date?) -> Product {
         Product(
             id: id, name: name, status: status, category: category,
             isFavorite: isFavorite, isPaused: isPaused, isBase: isBase,
-            createdAt: createdAt, finishedAt: finishedAt, snoozedUntil: snoozedUntil
+            createdAt: createdAt, finishedAt: finishedAt, snoozedUntil: snoozedUntil,
+            lowSince: lowSince
+        )
+    }
+
+    func with(lowSince: Date?) -> Product {
+        Product(
+            id: id, name: name, status: status, category: category,
+            isFavorite: isFavorite, isPaused: isPaused, isBase: isBase,
+            createdAt: createdAt, finishedAt: finishedAt, snoozedUntil: snoozedUntil,
+            lowSince: lowSince
         )
     }
 
@@ -86,6 +102,9 @@ struct Product: Identifiable, Codable, Equatable, Sendable {
     }
 
     var isVisibleInMainList: Bool { !isPaused }
+
+    /// «Заканчивается»: дома, не отложен, отмечен «почти».
+    var isLowStock: Bool { lowSince != nil && isAtHome }
 
     /// Дома: в холодосе и не отложен. Отложенный продукт для рецептов считается «нет дома».
     var isAtHome: Bool { status == .active && !isPaused }

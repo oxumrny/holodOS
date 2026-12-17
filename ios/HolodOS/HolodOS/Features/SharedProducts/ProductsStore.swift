@@ -11,6 +11,8 @@ final class ProductsStore {
     private(set) var fridgeProducts: [Product] = []
     private(set) var shoppingProducts: [Product] = []
     private(set) var pausedProducts: [Product] = []
+    /// «Заканчивается»: дома, но видны и в покупках с подписью «ещё есть дома».
+    private(set) var lowStockProducts: [Product] = []
     /// Почему продукт нужно купить: для рациона или для запаса. Ключ — id продукта.
     private(set) var needs: [UUID: ProductNeed] = [:]
     private var listenTask: Task<Void, Never>?
@@ -22,8 +24,8 @@ final class ProductsStore {
     private(set) var fridgeError: String?
     private(set) var shoppingError: String?
 
-    /// Секции покупок, которые пользователь развернул в текущей сессии.
-    var shoppingExpandedSectionIDs: Set<String> = []
+    /// Секции холодоса, которые пользователь развернул в текущей сессии.
+    var fridgeExpandedSectionIDs: Set<String> = []
 
     /// Куплено за сегодня; синхронизировано с UserDefaults до полуночи.
     private(set) var shoppingCompletedToday: Int = ShoppingProgressStorage.completedCount()
@@ -73,11 +75,14 @@ final class ProductsStore {
         }
     }
 
-    /// Покупки плюс отложенные продукты, которые нужны блюдам из плана или запасу.
+    /// Покупки плюс отложенные продукты, которые нужны блюдам из плана или запасу,
+    /// плюс «заканчивается» из холодоса.
     var shoppingWithNeeds: [Product] {
         let shoppingIds = Set(shoppingProducts.map(\.id))
         let neededPaused = pausedProducts.filter { needs[$0.id] != nil && !shoppingIds.contains($0.id) }
-        return shoppingProducts + neededPaused
+        let shownIds = shoppingIds.union(neededPaused.map(\.id))
+        let low = lowStockProducts.filter { !shownIds.contains($0.id) }
+        return shoppingProducts + neededPaused + low
     }
 
     /// «Отложено» без тех, что уже показаны в покупках как нужные.
@@ -95,6 +100,10 @@ final class ProductsStore {
 
     func need(for product: Product) -> ProductNeed? {
         needs[product.id]
+    }
+
+    private func loadLowStock() async {
+        lowStockProducts = await service.fetchLowStockProducts()
     }
 
     private func loadNeeds() async {
@@ -145,6 +154,7 @@ final class ProductsStore {
             setProducts(products.visibleInMainList(), for: status)
             await loadPaused()
             await loadNeeds()
+            await loadLowStock()
         } catch {
             setError(error.localizedDescription, for: status)
             setProducts([], for: status)
@@ -162,6 +172,7 @@ final class ProductsStore {
             setProducts(products.visibleInMainList(), for: status)
             await loadPaused()
             await loadNeeds()
+            await loadLowStock()
         } catch {
             setError(error.localizedDescription, for: status)
         }
@@ -173,7 +184,8 @@ final class ProductsStore {
         async let shopping: Void = refreshWithoutPaused(.finished)
         async let paused: Void = loadPaused()
         async let needs: Void = loadNeeds()
-        _ = await (fridge, shopping, paused, needs)
+        async let low: Void = loadLowStock()
+        _ = await (fridge, shopping, paused, needs, low)
         tick()
     }
 
@@ -187,9 +199,11 @@ final class ProductsStore {
         let previousCompleted = shoppingCompletedToday
 
         let previousPaused = pausedProducts
+        let previousLow = lowStockProducts
         withAnimation(.easeInOut(duration: 0.32)) {
             shoppingProducts.removeAll { $0.id == product.id }
             pausedProducts.removeAll { $0.id == product.id }
+            lowStockProducts.removeAll { $0.id == product.id }
         }
         playSuccessHaptic()
         let next = previousCompleted + 1
@@ -197,12 +211,17 @@ final class ProductsStore {
         shoppingCompletedToday = next
 
         do {
-            try await service.restoreProduct(id: product.id, clearsSnooze: product.snoozedUntil != nil)
+            try await service.restoreProduct(
+                id: product.id,
+                clearsSnooze: product.snoozedUntil != nil,
+                clearsLowStock: product.lowSince != nil
+            )
             await refreshAll()
         } catch {
             withAnimation(.easeInOut(duration: 0.25)) {
                 shoppingProducts = previousShopping
                 pausedProducts = previousPaused
+                lowStockProducts = previousLow
             }
             ShoppingProgressStorage.setCompletedCount(previousCompleted)
             shoppingCompletedToday = previousCompleted
@@ -212,17 +231,24 @@ final class ProductsStore {
 
     func markAsFinished(_ product: Product) async throws {
         let previousFridge = fridgeProducts
+        let previousLow = lowStockProducts
         withAnimation(.easeInOut(duration: 0.32)) {
             fridgeProducts.removeAll { $0.id == product.id }
+            lowStockProducts.removeAll { $0.id == product.id }
         }
         playSuccessHaptic()
 
         do {
-            try await service.markAsFinished(id: product.id, clearsSnooze: product.snoozedUntil != nil)
+            try await service.markAsFinished(
+                id: product.id,
+                clearsSnooze: product.snoozedUntil != nil,
+                clearsLowStock: product.lowSince != nil
+            )
             await refreshAll()
         } catch {
             withAnimation(.easeInOut(duration: 0.25)) {
                 fridgeProducts = previousFridge
+                lowStockProducts = previousLow
             }
             throw error
         }
@@ -233,9 +259,12 @@ final class ProductsStore {
         let previousShopping = shoppingProducts
         let previousPaused = pausedProducts
 
+        let previousLow = lowStockProducts
+
         withAnimation(.easeInOut(duration: 0.32)) {
             fridgeProducts.removeAll { $0.id == product.id }
             shoppingProducts.removeAll { $0.id == product.id }
+            lowStockProducts.removeAll { $0.id == product.id }
             if !previousPaused.contains(where: { $0.id == product.id }) {
                 pausedProducts = [product] + previousPaused
             }
@@ -250,6 +279,7 @@ final class ProductsStore {
                 fridgeProducts = previousFridge
                 shoppingProducts = previousShopping
                 pausedProducts = previousPaused
+                lowStockProducts = previousLow
             }
             throw error
         }
@@ -288,11 +318,13 @@ final class ProductsStore {
         let previousFridge = fridgeProducts
         let previousShopping = shoppingProducts
         let previousPaused = pausedProducts
+        let previousLow = lowStockProducts
 
         withAnimation(.easeInOut(duration: 0.32)) {
             fridgeProducts.removeAll { $0.id == product.id }
             shoppingProducts.removeAll { $0.id == product.id }
             pausedProducts.removeAll { $0.id == product.id }
+            lowStockProducts.removeAll { $0.id == product.id }
         }
 
         do {
@@ -303,6 +335,41 @@ final class ProductsStore {
                 fridgeProducts = previousFridge
                 shoppingProducts = previousShopping
                 pausedProducts = previousPaused
+                lowStockProducts = previousLow
+            }
+            throw error
+        }
+    }
+
+    /// «Почти»: продукт ещё дома, но пора докупить — виден и в покупках.
+    func markLowStock(_ product: Product) async throws {
+        try await setLowStock(product, since: Date())
+    }
+
+    /// «Ещё есть» или «Отменить» в подсказке: снять «заканчивается».
+    func clearLowStock(_ product: Product) async throws {
+        try await setLowStock(product, since: nil)
+    }
+
+    private func setLowStock(_ product: Product, since: Date?) async throws {
+        let previousFridge = fridgeProducts
+        let previousLow = lowStockProducts
+        let updated = product.with(lowSince: since)
+
+        withAnimation(.easeInOut(duration: 0.32)) {
+            fridgeProducts = fridgeProducts.map { $0.id == product.id ? updated : $0 }
+            lowStockProducts.removeAll { $0.id == product.id }
+            if since != nil { lowStockProducts.append(updated) }
+        }
+        playSuccessHaptic()
+
+        do {
+            try await service.setLowStock(id: product.id, since: since)
+            await refreshAll()
+        } catch {
+            withAnimation(.easeInOut(duration: 0.25)) {
+                fridgeProducts = previousFridge
+                lowStockProducts = previousLow
             }
             throw error
         }
@@ -321,11 +388,13 @@ final class ProductsStore {
     private func setSnooze(_ product: Product, until: Date?) async throws {
         let previousShopping = shoppingProducts
         let previousPaused = pausedProducts
+        let previousLow = lowStockProducts
 
         now = Date()
         withAnimation(.easeInOut(duration: 0.32)) {
             shoppingProducts = shoppingProducts.map { $0.id == product.id ? $0.with(snoozedUntil: until) : $0 }
             pausedProducts = pausedProducts.map { $0.id == product.id ? $0.with(snoozedUntil: until) : $0 }
+            lowStockProducts = lowStockProducts.map { $0.id == product.id ? $0.with(snoozedUntil: until) : $0 }
         }
         playSuccessHaptic()
 
@@ -336,6 +405,7 @@ final class ProductsStore {
             withAnimation(.easeInOut(duration: 0.25)) {
                 shoppingProducts = previousShopping
                 pausedProducts = previousPaused
+                lowStockProducts = previousLow
             }
             throw error
         }

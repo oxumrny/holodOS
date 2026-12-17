@@ -12,6 +12,7 @@ struct FridgeListView: View {
             emptyDescription: "Нажмите +, чтобы добавить продукт.",
             swipeActionTitle: "Закончилось",
             allowsPause: true,
+            sectionsExpandedByDefault: false,
             store: store
         )
     }

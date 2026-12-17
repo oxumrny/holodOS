@@ -18,6 +18,14 @@ struct ProductRowView: View {
 
             Spacer(minLength: 0)
 
+            // «Заканчивается»: спокойный серый значок; смысл для VoiceOver — в подписи.
+            if product.isLowStock {
+                Image(systemName: "hourglass.bottomhalf.filled")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+
             if product.isFavorite {
                 Image(systemName: "star.fill")
                     .font(.footnote)

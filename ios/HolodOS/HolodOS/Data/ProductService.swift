@@ -55,6 +55,24 @@ struct ProductService: Sendable {
         }
     }
 
+    /// «Заканчивается»: дома, не отложены, отмечены «почти». Раньше отмеченные — первыми.
+    /// До миграции `low_since` — пустой список, остальное работает как раньше.
+    func fetchLowStockProducts() async -> [Product] {
+        do {
+            return try await client
+                .from("products")
+                .select()
+                .eq("status", value: ProductStatus.active.rawValue)
+                .eq("is_paused", value: false)
+                .not("low_since", operator: .is, value: "null")
+                .order("low_since")
+                .execute()
+                .value
+        } catch {
+            return []
+        }
+    }
+
     /// Что нужно купить для плана и запаса перекусов (view из Suddenly Hungry).
     /// Если view ещё нет в базе — пустой список, список покупок работает как раньше.
     func fetchNeeds() async -> [ProductNeed] {
@@ -120,12 +138,14 @@ struct ProductService: Sendable {
 
     /// `clearsSnooze` — снять «до завтра». Передаём только для отложенного продукта,
     /// чтобы до миграции `snoozed_until` запросы шли без этой колонки.
-    func markAsFinished(id: UUID, clearsSnooze: Bool = false) async throws {
+    /// `clearsLowStock` — снять «заканчивается»; так же передаём, только если отметка была.
+    func markAsFinished(id: UUID, clearsSnooze: Bool = false, clearsLowStock: Bool = false) async throws {
         let payload = StatusUpdatePayload(
             status: ProductStatus.finished.rawValue,
             finishedAt: ISO8601DateFormatter.supabase.string(from: Date()),
             isPaused: false,
-            clearsSnooze: clearsSnooze
+            clearsSnooze: clearsSnooze,
+            clearsLowStock: clearsLowStock
         )
 
         do {
@@ -139,12 +159,13 @@ struct ProductService: Sendable {
         }
     }
 
-    func restoreProduct(id: UUID, clearsSnooze: Bool = false) async throws {
+    func restoreProduct(id: UUID, clearsSnooze: Bool = false, clearsLowStock: Bool = false) async throws {
         let payload = RestorePayload(
             status: ProductStatus.active.rawValue,
             finishedAt: nil,
             isPaused: false,
-            clearsSnooze: clearsSnooze
+            clearsSnooze: clearsSnooze,
+            clearsLowStock: clearsLowStock
         )
 
         do {
@@ -280,6 +301,19 @@ struct ProductService: Sendable {
         }
     }
 
+    /// «Почти»: `since` — момент отметки; `nil` — «Ещё есть», снять отметку.
+    func setLowStock(id: UUID, since: Date?) async throws {
+        do {
+            try await client
+                .from("products")
+                .update(LowStockPayload(lowSince: since.map { ISO8601DateFormatter.supabase.string(from: $0) }))
+                .eq("id", value: id.uuidString)
+                .execute()
+        } catch {
+            throw ProductServiceError.message(error.localizedDescription)
+        }
+    }
+
     /// «До завтра»: `until` — утро, когда продукт вернётся; `nil` — вернуть сейчас.
     func setSnooze(id: UUID, until: Date?) async throws {
         do {
@@ -352,12 +386,14 @@ private struct StatusUpdatePayload: Encodable {
     let finishedAt: String
     let isPaused: Bool
     let clearsSnooze: Bool
+    let clearsLowStock: Bool
 
     enum CodingKeys: String, CodingKey {
         case status
         case finishedAt = "finished_at"
         case isPaused = "is_paused"
         case snoozedUntil = "snoozed_until"
+        case lowSince = "low_since"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -366,6 +402,7 @@ private struct StatusUpdatePayload: Encodable {
         try container.encode(finishedAt, forKey: .finishedAt)
         try container.encode(isPaused, forKey: .isPaused)
         if clearsSnooze { try container.encodeNil(forKey: .snoozedUntil) }
+        if clearsLowStock { try container.encodeNil(forKey: .lowSince) }
     }
 }
 
@@ -374,12 +411,14 @@ private struct RestorePayload: Encodable {
     let finishedAt: String?
     let isPaused: Bool
     let clearsSnooze: Bool
+    let clearsLowStock: Bool
 
     enum CodingKeys: String, CodingKey {
         case status
         case finishedAt = "finished_at"
         case isPaused = "is_paused"
         case snoozedUntil = "snoozed_until"
+        case lowSince = "low_since"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -388,6 +427,7 @@ private struct RestorePayload: Encodable {
         try container.encodeNil(forKey: .finishedAt)
         try container.encode(isPaused, forKey: .isPaused)
         if clearsSnooze { try container.encodeNil(forKey: .snoozedUntil) }
+        if clearsLowStock { try container.encodeNil(forKey: .lowSince) }
     }
 }
 
@@ -404,6 +444,23 @@ private struct PausePayload: Encodable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(isPaused, forKey: .isPaused)
         if clearsSnooze { try container.encodeNil(forKey: .snoozedUntil) }
+    }
+}
+
+private struct LowStockPayload: Encodable {
+    let lowSince: String?
+
+    enum CodingKeys: String, CodingKey {
+        case lowSince = "low_since"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        if let lowSince {
+            try container.encode(lowSince, forKey: .lowSince)
+        } else {
+            try container.encodeNil(forKey: .lowSince)
+        }
     }
 }
 
