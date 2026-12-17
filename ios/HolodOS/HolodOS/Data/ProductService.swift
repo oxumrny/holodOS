@@ -182,6 +182,104 @@ struct ProductService: Sendable {
         }
     }
 
+    /// Лист «Продукт»: новое название и категория. Название — в нижнем регистре, без дублей.
+    func updateProduct(id: UUID, name: String, category: String) async throws {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            throw ProductServiceError.emptyName
+        }
+
+        let normalizedName = trimmed.lowercased()
+
+        let matches: [ExistingProduct]
+        do {
+            matches = try await client
+                .from("products")
+                .select("id, status, name")
+                .ilike("name", pattern: normalizedName)
+                .neq("id", value: id.uuidString)
+                .limit(1)
+                .execute()
+                .value
+        } catch {
+            throw ProductServiceError.message(error.localizedDescription)
+        }
+
+        if let existing = matches.first {
+            let location = existing.status == .active
+                ? "в холодосе"
+                : "в списке покупок"
+            throw ProductServiceError.duplicate(name: existing.name, location: location)
+        }
+
+        do {
+            try await client
+                .from("products")
+                .update(EditPayload(name: normalizedName, category: category))
+                .eq("id", value: id.uuidString)
+                .execute()
+        } catch {
+            throw ProductServiceError.message(error.localizedDescription)
+        }
+    }
+
+    /// В скольких рецептах продукт обязателен или стоит вариантом в группе «одно из».
+    /// `nil` — проверить не получилось.
+    func recipeUsageCount(productId: UUID) async -> Int? {
+        do {
+            let required: [RecipeRef] = try await client
+                .from("recipe_required_ingredients")
+                .select("recipe_id")
+                .eq("product_id", value: productId.uuidString)
+                .execute()
+                .value
+
+            let options: [GroupRef] = try await client
+                .from("recipe_ingredient_group_options")
+                .select("group_id")
+                .eq("product_id", value: productId.uuidString)
+                .execute()
+                .value
+
+            var recipeIds = Set(required.map(\.recipeId))
+
+            let groupIds = Array(Set(options.map(\.groupId)))
+            if !groupIds.isEmpty {
+                let groups: [RecipeRef] = try await client
+                    .from("recipe_ingredient_groups")
+                    .select("recipe_id")
+                    .in("id", values: groupIds.map(\.uuidString))
+                    .execute()
+                    .value
+                recipeIds.formUnion(groups.map(\.recipeId))
+            }
+
+            return recipeIds.count
+        } catch {
+            return nil
+        }
+    }
+
+    /// Удалить навсегда. Ссылки в рецептах и плане база обнуляет сама (`on delete set null`).
+    func deleteProduct(id: UUID) async throws {
+        let deleted: [DeletedRow]
+        do {
+            deleted = try await client
+                .from("products")
+                .delete()
+                .eq("id", value: id.uuidString)
+                .select("id")
+                .execute()
+                .value
+        } catch {
+            throw ProductServiceError.message(error.localizedDescription)
+        }
+
+        if deleted.isEmpty {
+            throw ProductServiceError.message("Не удалось удалить продукт")
+        }
+    }
+
     /// «До завтра»: `until` — утро, когда продукт вернётся; `nil` — вернуть сейчас.
     func setSnooze(id: UUID, until: Date?) async throws {
         do {
@@ -200,6 +298,31 @@ private struct ExistingProduct: Decodable {
     let id: UUID
     let status: ProductStatus
     let name: String
+}
+
+private struct RecipeRef: Decodable {
+    let recipeId: UUID
+
+    enum CodingKeys: String, CodingKey {
+        case recipeId = "recipe_id"
+    }
+}
+
+private struct GroupRef: Decodable {
+    let groupId: UUID
+
+    enum CodingKeys: String, CodingKey {
+        case groupId = "group_id"
+    }
+}
+
+private struct DeletedRow: Decodable {
+    let id: UUID
+}
+
+private struct EditPayload: Encodable {
+    let name: String
+    let category: String
 }
 
 private struct NewProductPayload: Encodable {

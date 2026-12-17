@@ -121,3 +121,25 @@ enum CategoryOrder {
         "прочее",
     ]
 }
+
+/// Список категорий для выбора в листе «Продукт».
+enum ProductCategories {
+    /// Восемь основных в порядке покупок, дальше по алфавиту остальные, что уже встречаются.
+    static func list(existing: [String]) -> [String] {
+        let known = Set(CategoryOrder.default)
+        let extra = Set(existing)
+            .filter { !known.contains($0) && !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .sorted()
+        return CategoryOrder.default + extra
+    }
+}
+
+/// «в 1 блюде», «в 3 блюдах», «в 21 блюде».
+enum DishCountWording {
+    static func inDishes(_ count: Int) -> String {
+        let mod10 = count % 10
+        let mod100 = count % 100
+        let word = (mod10 == 1 && mod100 != 11) ? "блюде" : "блюдах"
+        return "в \(count) \(word)"
+    }
+}
