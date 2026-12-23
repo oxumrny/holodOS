@@ -6,6 +6,9 @@
 |------------|-------|-----------|
 | holodOS | `HolodOS` | `com.xenbi.holodos.app` |
 | Suddenly Hungry | `SuddenlyHungry` | `com.xenbi.suddenlyhungry.app` |
+| — виджет внутри него | собирается вместе с `SuddenlyHungry` | `com.xenbi.suddenlyhungry.app.widget` |
+
+Suddenly Hungry и его виджет делят App Group `group.com.xenbi.suddenlyhungry`. Идентификатор виджета и группа должны появиться в аккаунте разработчика при первой подписи (автоматически); если Xcode ругается на профиль — **Signing & Capabilities** у обоих таргетов → **Try Again**.
 
 ## Скриптом (основной способ)
 

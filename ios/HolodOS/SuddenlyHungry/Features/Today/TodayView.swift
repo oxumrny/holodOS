@@ -1,5 +1,10 @@
 import SwiftUI
 
+/// Рецепт, открытый из виджета. Отдельный тип: `UUID` на этом экране — блюдо плана.
+struct RecipeRoute: Hashable {
+    let recipeId: UUID
+}
+
 /// Стартовый экран: утренняя карточка, блюда на сегодня, «Нет сил?».
 /// Устроен одинаково каждый день.
 struct TodayView: View {
@@ -29,6 +34,9 @@ struct TodayView: View {
         .navigationTitle("Сегодня")
         .navigationDestination(for: UUID.self) { entryId in
             PlanEntryView(store: store, entryId: entryId)
+        }
+        .navigationDestination(for: RecipeRoute.self) { route in
+            RecipeDetailView(store: store.recipes, recipeId: route.recipeId)
         }
         .sheet(item: $chooserTarget) { target in
             RecipeChooserView(store: store, target: target)

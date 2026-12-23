@@ -30,6 +30,8 @@
 | `suddenlyhungry://today` | Suddenly Hungry, «Сегодня» |
 | `suddenlyhungry://plan` | Suddenly Hungry, «План» |
 | `suddenlyhungry://recipes` | Suddenly Hungry, «Рецепты» |
+| `suddenlyhungry://choose?day=2026-12-24&slot=dinner` | Suddenly Hungry, выбор блюда в пустое место (из [виджета](meal-widget.md)); занятое место не трогает |
+| `suddenlyhungry://recipe?id=<uuid>` | Suddenly Hungry, рецепт поверх «Сегодня» (из [виджета](meal-widget.md)) |
 
 Где используются: кнопка «План» в секции «Для рациона» (holodOS), «Открыть покупки в holodOS» на экране блюда (Suddenly Hungry).
 

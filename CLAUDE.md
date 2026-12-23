@@ -34,7 +34,8 @@
 |-----|-----|
 | holodOS iOS | `ios/HolodOS/HolodOS/` (обычный таргет: новые файлы добавлять в `project.pbxproj`) |
 | Suddenly Hungry iOS | `ios/HolodOS/SuddenlyHungry/` (папка синхронизируется с Xcode сама) |
-| Общий код | `HolodOS/Data/Product.swift`, `SupabaseClient.swift`, `CategoryDetector.swift` входят в оба таргета |
+| Виджет Suddenly Hungry | `ios/HolodOS/SuddenlyHungryWidget/` (тоже синхронизируется сама) |
+| Общий код | `HolodOS/Data/Product.swift`, `SupabaseClient.swift`, `CategoryDetector.swift` входят в оба приложения и в виджет |
 | Миграции и проверки | `supabase/` |
 | Выпуск в TestFlight | `scripts/testflight.sh`, скилл `/release` — [release.md](docs/process/release.md) |
 | Веб (заморожен) | `src/` |
