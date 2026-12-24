@@ -9,6 +9,7 @@ final class RecipesStore {
     private(set) var recipes: [Recipe] = []
     private(set) var products: [Product] = []
     private(set) var isLoading = false
+    private(set) var isLoaded = false
     private(set) var errorMessage: String?
 
     init(service: RecipeService = RecipeService()) {
@@ -40,6 +41,7 @@ final class RecipesStore {
             let (loadedRecipes, loadedProducts) = try await (recipesRequest, productsRequest)
             recipes = loadedRecipes
             products = loadedProducts
+            isLoaded = true
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription

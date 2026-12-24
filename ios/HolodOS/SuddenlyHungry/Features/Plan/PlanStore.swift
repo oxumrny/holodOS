@@ -17,6 +17,8 @@ final class PlanStore {
     private static let morningCardDayKey = "morningCardDay"
     private var morningTask: Task<Void, Never>?
     private(set) var isLoading = false
+    /// План хоть раз загрузился: пустой `entries` значит «пусто», а не «ещё не знаем».
+    private(set) var isLoaded = false
     private(set) var errorMessage: String?
     private var listenTask: Task<Void, Never>?
 
@@ -97,6 +99,17 @@ final class PlanStore {
         return PlanChoices.missingProducts(for: recipe, entry: entry, in: recipes.context)
     }
 
+    /// То, что показывает виджет «Что едим». nil — ещё не всё загрузилось.
+    var widgetSnapshot: MealsSnapshot? {
+        guard isLoaded, recipes.isLoaded else { return nil }
+        return MealsSnapshot.make(
+            today: .today,
+            entries: entries,
+            recipes: recipes.recipes,
+            context: recipes.context
+        )
+    }
+
     // MARK: - Загрузка и синхронизация
 
     func load() async {
@@ -117,6 +130,7 @@ final class PlanStore {
             let (loadedEntries, loadedDays) = try await (entriesRequest, daysRequest)
             entries = loadedEntries
             evenings = Dictionary(loadedDays.map { ($0.day, $0.evening) }, uniquingKeysWith: { first, _ in first })
+            isLoaded = true
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription

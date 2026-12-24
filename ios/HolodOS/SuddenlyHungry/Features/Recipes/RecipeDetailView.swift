@@ -10,8 +10,19 @@ struct RecipeDetailView: View {
     var body: some View {
         if let recipe = store.recipe(id: recipeId) {
             content(for: recipe)
-        } else {
+        } else if store.isLoaded {
             ContentUnavailableView("Рецепт удалён", systemImage: "fork.knife")
+        } else if let message = store.errorMessage {
+            // Открыли из виджета без сети.
+            ContentUnavailableView {
+                Label("Рецепт не загрузился", systemImage: "wifi.slash")
+            } description: {
+                Text(message)
+            } actions: {
+                Button("Повторить") { Task { await store.refresh() } }
+            }
+        } else {
+            ProgressView()
         }
     }
 
